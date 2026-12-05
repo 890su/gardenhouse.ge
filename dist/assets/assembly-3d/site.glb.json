@@ -1,0 +1,12 @@
+{
+  "type": "Original quiz site geometry",
+  "source": "dist/assets/naina-race/naina.glb",
+  "sourceSHA256": "8c687eb225a9162709f2acc3f991699a466da5fb4921cb213d13c4bb84b00031",
+  "objects": [
+    "Ground",
+    "Gravel_pad",
+    "Tree (34)"
+  ],
+  "people": 0,
+  "generator": "scripts/export-construction-parts.py"
+}

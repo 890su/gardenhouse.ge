@@ -42,3 +42,7 @@ Preserve actual construction progress and resume the remaining sequence; preserv
 ## Independent camera input, latest request
 
 Camera input no longer pauses construction. Reuse construction ticks for slow automatic orbit; do not create an idle rendering loop. Manual drag, wheel/zoom, pinch and keyboard camera movements yield automatic camera work without changing the construction token, progress or playback state. At the ending, a camera revision protects input from the return tween and photo fade; release/650ms idle allows a fresh return from the new pose. The agreed final view and photo remain. Tap, Space/Enter and the playback button retain explicit pause/continue; timeline/model/close lifecycle behavior remains. Reduced motion disables auto orbit.
+
+## Original plot and incremental options, latest request
+
+Keep the original quiz's sky, grass, trees, daylight materials and individually animated logs/boards for every calculator model; exclude people only from this scene. The quiz remains untouched. World dimensions of the own-model exports remain unchanged. Foundation comes before assembly. Changes of selected services preserve completed work, animate only the difference and reverse removed work; pauses and further changes preserve the exact visible state. Keep immediate stage-track clicks and continuous drag/snap behavior. A deliberate replay remains a full reconstruction.

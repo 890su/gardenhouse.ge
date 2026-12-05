@@ -1,0 +1,48 @@
+{
+  "model": "diogu",
+  "source": "source-models/cabins/diogu/source.blend",
+  "method": "Loose existing mesh islands; original surfaces and dimensions preserved",
+  "parts": 240,
+  "stages": {
+    "foundation": 1,
+    "frame": 5,
+    "floor": 40,
+    "walls": 107,
+    "gables": 10,
+    "joinery": 32,
+    "purlins": 7,
+    "roofing": 32,
+    "roof_boards": 6
+  },
+  "before": [
+    [
+      -2.7725002765655518,
+      -2.2775001525878906,
+      0.0
+    ],
+    [
+      2.7725002765655518,
+      2.2775001525878906,
+      2.9322755336761475
+    ]
+  ],
+  "after": [
+    [
+      -2.7725002765655518,
+      -2.2775001525878906,
+      0.0
+    ],
+    [
+      2.7725002765655518,
+      2.2775001525878906,
+      2.9322755336761475
+    ]
+  ],
+  "boundsDrift": 0.0,
+  "originalVertices": 13280,
+  "vertices": 13280,
+  "originalArea": 276.9221987616355,
+  "area": 276.922176965152,
+  "people": 0,
+  "generator": "scripts/export-construction-parts.py"
+}

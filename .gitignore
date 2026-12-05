@@ -17,4 +17,3 @@ _review/
 __pycache__/
 # Blender render output is reproducible from source-models
 source-models/**/renders/
-source-models/**/*.blend*

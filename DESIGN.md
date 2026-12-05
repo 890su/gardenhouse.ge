@@ -47,3 +47,9 @@ The default is a self-assembly kit on pallets. Selected foundation, assembly and
 Clicks jump directly to a stage; dragging stays continuous and eases to a boundary on release. Fixed stage names alternate above/below the track wherever they fit. Crowded names remain available through the moving conveyor. A visual panel taller than the dialog scrolls normally so its controls cannot be trapped behind the footer.
 
 Promo banner now uses30foreground seconds. Legacy seen flags no longer suppress it; transient form/dialog hiding restores the teaser afterward. Explicit dismissal remains seven days and actual successful lead thirty days.
+
+## Original quiz site and incremental construction
+
+All calculator models now keep the quiz's real grass/gravel ground,34 trees, sky and procedural pine material, with AgX daylight and real shadows. These are geometry and materials, not a flat photograph. People are excluded only from calculator assets; quiz code, original GLB and film remain unchanged. Naina retains338 individually timed source objects. Diogu and Elza expose240/239 genuine loose board components from their measured Blender sources. Source surfaces, vertex counts and world bounds are preserved. Different models retain their dimensions, windows and terrace geometry.
+
+Foundation precedes assembly in the option list. Each scene keeps continuous per-operation amounts. An option change builds only missing work or removes later work backwards; completed phases remain fixed. Mid-transition changes and pause/continue start from the displayed state. A deliberate replay still starts from the kit. The real plot remains present through camera return and orbit; the former flat-photo ending is retired.

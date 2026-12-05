@@ -1,5 +1,25 @@
 const clamp = value => Math.max(0, Math.min(1, value));
 
+export const constructionOrder = ['foundation', 'floor', 'walls', 'structure', 'cover', 'joinery', 'treatment'];
+export const constructionFrames = { foundation: 45, floor: 110, walls: 305, structure: 105, cover: 70, joinery: 50, treatment: 72 };
+
+export function constructionState(selection, plan, progress) {
+  const q = id => plan.amount(id, progress), roof = q('roof');
+  return {
+    foundation: selection.foundation ? q('foundation') : selection.assembly ? 1 : 0,
+    floor: q('floor'), walls: q('walls'),
+    structure: clamp(roof / (selection.roof ? .65 : 1)),
+    cover: selection.roof ? clamp((roof - .65) / .35) : 0,
+    joinery: q('joinery'), treatment: q('treatment'),
+  };
+}
+
+export function constructionChanges(from, to) {
+  // Remove later work first, then build missing work in physical order.
+  return [...constructionOrder].reverse().filter(key => from[key] > to[key] + 1e-6)
+    .concat(constructionOrder.filter(key => from[key] < to[key] - 1e-6));
+}
+
 export function createConstructionPlan(selection = {}) {
   const stages = [{ id: 'kit', frames: 0 }];
   if (selection.foundation) stages.push({ id: 'foundation', frames: 45 });

@@ -1,5 +1,5 @@
 import { estimate, normalizeSelection } from './quote-engine.mjs';
-import { createAssemblyPlayer } from './assembly-viewer.mjs?v=kit4';
+import { createAssemblyPlayer } from './assembly-viewer.mjs?v=site5';
 import { createConstructionPlan } from './construction-plan.mjs';
 import { createStageScale } from './stage-scale.mjs';
 
@@ -91,12 +91,12 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
     form.elements.namedItem('configuration').value = JSON.stringify(config);
     form.elements.namedItem('configurationSummary').value = summary;
   }
-  function render() {
+  function render({ animate = false } = {}) {
     result = estimate(model, selection, data.config, data.assemblyPct);
     selection = result.selection;
     constructionPlan = createConstructionPlan(selection);
     scale.setStages(constructionPlan.stages.map(stage => ({ ...stage, name: T.stageNames[stage.id] })));
-    player.setSelection(selection);
+    player.setSelection(selection, { animate });
     $('[data-qc-cutaway]').disabled = !selection.assembly;
     for (const [key, input] of Object.entries(optionInputs)) input.checked = selection[key];
     const includedTerrace = model.rooms.some(([key]) => key === 'terrace');
@@ -211,9 +211,9 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
     track('calculator_model');
   });
   for (const [key, input] of Object.entries(optionInputs)) {
-    input.addEventListener('change', () => { cancelBuild(); selection[key] = input.checked; selection = normalizeSelection(model, selection); render(); if (visibleTab === 'photo' && ['assembly','foundation','roof','treatment'].includes(key)) startBuild(key === 'treatment' && selection.treatment ? 'treatment' : 'all'); track('calculator_option', { option: key, selected: selection[key] }); });
+    input.addEventListener('change', () => { cancelBuild(false); selection[key] = input.checked; selection = normalizeSelection(model, selection); render({ animate: visibleTab === 'photo' && ['assembly','foundation','roof','treatment'].includes(key) }); track('calculator_option', { option: key, selected: selection[key] }); });
   }
-  placeSelect.addEventListener('change', () => { cancelBuild(); selection.location = placeSelect.value; render(); track('calculator_delivery', { region: selection.location }); });
+  placeSelect.addEventListener('change', () => { cancelBuild(false); selection.location = placeSelect.value; render(); track('calculator_delivery', { region: selection.location }); });
   let scalePress, ignoreScaleChange = false;
   const stageInput = $('[data-qc-stage]');
   stageInput.addEventListener('pointerdown', event => { scalePress = { id: event.pointerId, x: event.clientX, moved: false }; });

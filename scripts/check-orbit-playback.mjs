@@ -24,7 +24,7 @@ try {
   let point;
   const frame = async value => {
     await page.locator('[data-qc-stage]').fill(String(value));
-    await page.locator('.qc-scroll').evaluate(e => e.scrollTop = 0);
+    await page.locator('.qc-scroll').evaluate(e => { e.style.scrollBehavior = 'auto'; e.scrollTo({top:0,behavior:'instant'}); });
     await page.waitForTimeout(320);
     const b = await page.locator('[data-orbit-canvas]').boundingBox(); point = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   };

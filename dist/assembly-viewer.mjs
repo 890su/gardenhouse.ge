@@ -1,5 +1,6 @@
-import { createConstructionPlan } from './construction-plan.mjs';
-import { loadConstructionScene } from './construction-scene.mjs';
+import { createConstructionPlan, constructionState, constructionChanges, constructionFrames } from './construction-plan.mjs';
+import { loadConstructionScene } from './construction-scene.mjs?v=site5';
+import { createConstructionWorld } from './construction-look.mjs';
 
 const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
 const ease = (n) => n * n * (3 - 2 * n);
@@ -16,11 +17,12 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
   };
   const fallback = { configure() {}, stop() {}, pause() {}, play: unavailable, seek: unavailable, cutaway: unavailable, resume: unavailable };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let THREE, renderer, scene, camera, controls, loader, floorMaterial;
+  let THREE, renderer, scene, camera, controls, loader;
   let initialization, pending, root, construction, base, version = 0, token = 0, abort;
   let modelInfo = {}, selection = {}, plan = createConstructionPlan(selection);
   let failed = false, drawFrame = 0, motionFrame = 0, radius = 14, finishTween;
   let currentProgress = 1, resumePhase = 'build', cameraRemaining = 850, backgroundMix = 0;
+  let transitionState, transitionTarget;
   let isPlaying = false, fallbackMode = false, gesture, tapTimer;
   let cameraRevision = 0, lastCameraInput = -Infinity;
   const target = { x: 0, y: 1.25, z: 0 };
@@ -45,11 +47,9 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
       camera.aspect = width / height; camera.updateProjectionMatrix();
     }
   }
-  function siteMix(value) {
-    backgroundMix = value;
-    backdrop.style.opacity = String(value);
-    if (floorMaterial) floorMaterial.opacity = 1 - value;
-    photo.dataset.view = value > .99 ? 'site' : 'studio'; invalidate();
+  function siteMix() {
+    backgroundMix = 0; backdrop.style.opacity = '0';
+    photo.dataset.view = 'site'; invalidate();
   }
   function pose(theta, phi, distance = radius) {
     const spherical = new THREE.Spherical(distance, clamp(phi, .28, Math.PI / 2 - .025), theta);
@@ -107,9 +107,8 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
       ]);
       THREE = modules[0];
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
-      renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+      renderer.setClearColor(0, 0); renderer.shadowMap.enabled = true;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
       scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(cameraProfile.fov ?? 30, 4 / 3, .1, 150);
       controls = new modules[1].OrbitControls(camera, canvas);
       controls.target.set(target.x, target.y, target.z);
@@ -120,16 +119,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
       controls.addEventListener('change', () => { audit(); invalidate(); });
       controls.addEventListener('start', () => { if (!gesture || gesture.moved || gesture.multiple) interactive(); });
       controls.addEventListener('end', () => { lastCameraInput = performance.now(); if (!isPlaying && photo.dataset.motion === 'orbiting') photo.dataset.motion = 'paused'; audit(); });
-      scene.add(new THREE.HemisphereLight(0xe4eeff, 0xaaa18b, 2.8));
-      const sun = new THREE.DirectionalLight(0xfff0d7, 1.8); sun.position.set(-5, 9, 6);
-      sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-      Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: .5, far: 35 });
-      sun.shadow.normalBias = .035; sun.shadow.bias = .0003; scene.add(sun);
-      const fill = new THREE.DirectionalLight(0xe5edff, 1.1); fill.position.set(6, 5, -4); scene.add(fill);
-      floorMaterial = new THREE.MeshStandardMaterial({ color: 0xdfe4d9, roughness: .95, transparent: true, depthWrite: false });
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), floorMaterial); floor.rotation.x = -Math.PI / 2; floor.position.y = -.012; scene.add(floor);
-      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ color: 0x26301f, opacity: .3 }));
-      shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.006; shadow.receiveShadow = true; scene.add(shadow);
+      createConstructionWorld(THREE, scene, renderer);
       loader = new modules[2].GLTFLoader();
       new ResizeObserver(invalidate).observe(photo);
       canvas.addEventListener('keydown', (event) => {
@@ -164,7 +154,8 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
         if (currentVersion !== version) { disposeRoot(loaded.root); return false; }
         construction = loaded; root = loaded.root;
         scene.add(root);
-        photo.dataset.sceneSource = construction.detailed ? 'quiz-geometry' : 'catalogue';
+        photo.dataset.sceneSource = construction.detailed ? 'quiz-geometry' : 'catalogue-parts';
+        photo.dataset.environment = 'quiz-site'; photo.dataset.totalParts = loaded.parts; photo.dataset.people = 0;
         const box = loaded.bounds;
         const bounds = box.getSize(new THREE.Vector3());
         photo.dataset.modelBounds = [bounds.x, bounds.y, bounds.z].map((n) => n.toFixed(3)).join(',');
@@ -195,6 +186,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     construction.apply(progress, selection, plan);
     photo.dataset.visibleParts = root.userData.visibleParts;
     photo.dataset.treatment = root.userData.treatment;
+    syncVisualState();
     if (notify) callbacks.onFrame?.(progress, plan.current(progress));
     invalidate();
   }
@@ -234,20 +226,13 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
         if (revision !== cameraRevision || cameraBusy()) { cameraRemaining = 850; continue; }
         resumePhase = 'backdrop';
       }
-      if (!selection.assembly || construction?.detailed) {
-        siteMix(0); resumePhase = 'ended'; photo.dataset.motion = 'complete'; playback('ended'); callbacks.onComplete(); return;
-      }
-      const from = backgroundMix;
-      if (!await tween(700 * (1 - from), (u) => {
-        if (revision === cameraRevision && !cameraBusy()) siteMix(from + (1 - from) * ease(u));
-      }, activeToken)) return;
-      if (revision !== cameraRevision || cameraBusy()) { resumePhase = 'camera'; cameraRemaining = 850; continue; }
-      resumePhase = 'ended'; photo.dataset.motion = 'complete'; playback('ended'); callbacks.onComplete(); return;
+      siteMix(0); resumePhase = 'ended'; photo.dataset.motion = 'complete'; playback('ended'); callbacks.onComplete(); return;
     }
   }
   function configure(modelId, sourceBase, backgroundUrl, info = {}, options = {}) {
     interrupt(); fallback.configure(modelId, sourceBase); abort?.abort(); abort = new AbortController();
     version += 1; pending = null; disposeRoot(root); root = null; construction = null;
+    transitionState = transitionTarget = null;
     modelInfo = { ...info, id: modelId }; selection = { ...options }; plan = createConstructionPlan(selection);
     currentProgress = 1; resumePhase = 'build'; cameraRemaining = 850; gesture = null; fallbackMode = false;
     cameraRevision += 1; lastCameraInput = -Infinity;
@@ -255,13 +240,50 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     siteMix(0); photo.dataset.assemblyModel = modelId; photo.dataset.motion = 'idle';
     playback('idle');
   }
-  function setSelection(options) {
+  function setSelection(options, { animate = false } = {}) {
+    const from = transitionState ? { ...transitionState } : construction?.getState() || constructionState(selection, plan, currentProgress);
     selection = { ...options }; plan = createConstructionPlan(selection);
-    if (root) setProgress(currentProgress, false);
+    if (!animate) return;
+    interrupt(); transitionState = from; transitionTarget = constructionState(selection, plan, 1);
+    resumePhase = 'transition'; cameraRemaining = 850; playback('playing');
+    return run(async (object, activeToken) => {
+      if (!object) return fallback.play();
+      construction.applyState(transitionState); await continueTransition(activeToken);
+    });
+  }
+  function syncVisualState() {
+    photo.dataset.visibleParts = root.userData.visibleParts;
+    photo.dataset.treatment = root.userData.treatment;
+    for (const [key, value] of Object.entries(root.userData.constructionState || {})) photo.dataset[key] = value.toFixed(4);
+    invalidate();
+  }
+  async function continueTransition(activeToken) {
+    photo.dataset.motion = 'playing'; photo.classList.add('is-building');
+    const targetState = transitionTarget;
+    for (const key of constructionChanges(transitionState, targetState)) {
+      const from = transitionState[key], to = targetState[key];
+      photo.dataset.transitionPart = key; photo.dataset.transitionDirection = to > from ? 'forward' : 'reverse';
+      const phase = ['structure', 'cover'].includes(key) ? 'roof' : key;
+      const index = plan.stages.findIndex(stage => stage.id === phase);
+      let cameraTime = performance.now();
+      if (!await tween(Math.abs(to - from) * constructionFrames[key] / 90 * 1000, u => {
+        transitionState[key] = from + (to - from) * u;
+        construction.applyState(transitionState); syncVisualState();
+        const now = performance.now(); orbit((now - cameraTime) / 1000); cameraTime = now;
+        if (index > 0) {
+          const amount = key === 'structure' && selection.roof ? transitionState[key] * .65 : key === 'cover' ? .65 + transitionState[key] * .35 : transitionState[key];
+          currentProgress = (index - 1 + amount) / (plan.stages.length - 1);
+          callbacks.onFrame?.(currentProgress, phase);
+        }
+      }, activeToken)) return;
+    }
+    transitionTarget = transitionState = null;
+    photo.dataset.transitionPart = ''; photo.dataset.transitionDirection = '';
+    setProgress(1); resumePhase = 'camera'; photo.classList.remove('is-building'); await arrive(activeToken);
   }
   function stop(preserveFrame = false) {
     interrupt(); fallback.stop(preserveFrame);
-    if (!preserveFrame && root) setProgress(1, false);
+    if (!preserveFrame) { transitionState = transitionTarget = null; if (root) setProgress(1, false); }
     photo.dataset.motion = 'idle';
     playback(preserveFrame ? 'paused' : 'idle');
   }
@@ -276,7 +298,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     } catch { if (activeToken === token && currentVersion === version) { photo.classList.remove('is-preparing'); callbacks.onError?.(); } }
   }
   function play(mode = 'all') {
-    interrupt(); siteMix(0); photo.classList.add('is-preparing'); photo.dataset.motion = 'loading';
+    interrupt(); transitionState = transitionTarget = null; siteMix(0); photo.classList.add('is-preparing'); photo.dataset.motion = 'loading';
     const stage = plan.stages.findIndex(item => item.id === mode);
     currentProgress = stage > 0 ? plan.stages[stage - 1].at : 0; resumePhase = 'build'; cameraRemaining = 850;
     playback('loading');
@@ -290,7 +312,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     });
   }
   function seek(value) {
-    interrupt(); siteMix(0);
+    interrupt(); transitionState = transitionTarget = null; siteMix(0);
     currentProgress = clamp(value, 0, 1); resumePhase = currentProgress < 1 ? 'build' : 'camera'; cameraRemaining = 850;
     playback('paused');
     return run((object) => { if (!object) return fallback.seek(value); setProgress(value); photo.dataset.motion = 'paused'; });
@@ -347,6 +369,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     return run(async (object, activeToken) => {
       if (!object) return fallback.resume();
       photo.dataset.motion = 'playing';
+      if (transitionTarget) return continueTransition(activeToken);
       if (resumePhase === 'build') photo.classList.add('is-building');
       await continuePlayback(activeToken);
     });
@@ -384,7 +407,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
   }, true);
   photo.addEventListener('pointercancel', () => { gesture = null; }, true);
   window.addEventListener('pointerup', (event) => { if (!photo.contains(event.target)) gesture = null; }, true);
-  reduced.addEventListener('change', () => { if (isPlaying) pause(); });
+  reduced.addEventListener('change', () => { if (reduced.matches && isPlaying) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (isPlaying) pause(); } else invalidate(); });
   return { configure, setSelection, stop, play, seek, snap, jump, cutaway, home, toggle, pause, resume };
 }

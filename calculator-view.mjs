@@ -18,7 +18,7 @@ export function calculatorDialog({ c, lang, page, asset, models, calculator, sit
     lang, text: T, units: c.units, config: calculator, assemblyPct: site.assemblyPct,
     models: models.map((m) => ({ ...m, name: c.models[m.id].name, assemblyBase: `${asset}assembly-3d/${m.id}`, image: `${asset}assembly-3d/${m.id}/complete.webp`, backdrop: `${asset}${m.id}-empty.webp` })),
   };
-  const options = ['assembly', 'foundation', 'roof', 'treatment', 'terrace', 'insulation', 'utilities'];
+  const options = ['foundation', 'assembly', 'roof', 'treatment', 'terrace', 'insulation', 'utilities'];
   const rows = options.map((key) => `<label class="qc-option" data-qc-row="${key}"><input type="checkbox" data-qc-option="${key}"><span class="qc-option-text"><b data-qc-label="${key}">${T[key]}</b><small data-qc-note="${key}">${T[`${key}Note`]}</small></span><span class="qc-option-price" data-qc-rate="${key}"></span></label>`).join('');
   const fields = [
     '<input type="hidden" name="model" value=""><input type="hidden" name="configuration" value=""><input type="hidden" name="configurationSummary" value="">',

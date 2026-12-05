@@ -1,0 +1,48 @@
+{
+  "model": "elza",
+  "source": "source-models/cabins/elza/source.blend",
+  "method": "Loose existing mesh islands; original surfaces and dimensions preserved",
+  "parts": 239,
+  "stages": {
+    "foundation": 1,
+    "frame": 5,
+    "floor": 31,
+    "walls": 117,
+    "gables": 8,
+    "joinery": 24,
+    "purlins": 9,
+    "roofing": 38,
+    "roof_boards": 6
+  },
+  "before": [
+    [
+      -2.1725001335144043,
+      -2.6775002479553223,
+      0.0
+    ],
+    [
+      2.1725001335144043,
+      2.6775002479553223,
+      2.9318628311157227
+    ]
+  ],
+  "after": [
+    [
+      -2.1725001335144043,
+      -2.6775002479553223,
+      0.0
+    ],
+    [
+      2.1725001335144043,
+      2.6775002479553223,
+      2.9318628311157227
+    ]
+  ],
+  "boundsDrift": 0.0,
+  "originalVertices": 13256,
+  "vertices": 13256,
+  "originalArea": 256.0071678776825,
+  "area": 256.00714171888103,
+  "people": 0,
+  "generator": "scripts/export-construction-parts.py"
+}
