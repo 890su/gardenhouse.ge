@@ -450,7 +450,7 @@ function render(lang, page) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="robots" content="${site.index ? 'index, follow' : 'noindex, nofollow'}">
+<meta name="robots" content="${site.index ? 'index, follow, max-image-preview:large, max-snippet:-1' : 'noindex, nofollow'}">
 <meta name="theme-color" content="#f4efe5">
 ${canonical ? `<link rel="canonical" href="${canonical}">` : ''}
 ${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${alt(l)}">`).join('\n')}
@@ -496,4 +496,23 @@ for (const lang of langs) {
   await mkdir(folder, { recursive: true });
   await Promise.all(Object.keys(pages).map((page) => writeFile(new URL(pages[page], folder), lang === 'ru' ? tieShortWords(render(lang, page)) : render(lang, page))));
 }
+// Crawl files: robots.txt, sitemap.xml with hreflang alternates, and a real 404 page.
+if (site.baseUrl) {
+  const url = (l, p) => absolute(l, p);
+  await writeFile(new URL('robots.txt', dist), site.index ? `User-agent: *
+Allow: /
+
+Sitemap: ${site.baseUrl}/sitemap.xml
+` : `User-agent: *
+Disallow: /
+`);
+  const xml = (s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  const entries = Object.keys(pages).flatMap((p) => langs.map((l) => `  <url><loc>${xml(url(l, p))}</loc>${langs.map((a) => `<xhtml:link rel="alternate" hreflang="${a}" href="${xml(url(a, p))}"/>`).join('')}<xhtml:link rel="alternate" hreflang="x-default" href="${xml(url('ka', p))}"/></url>`));
+  await writeFile(new URL('sitemap.xml', dist), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${entries.join(String.fromCharCode(10))}
+</urlset>
+`);
+}
+await writeFile(new URL('404.html', dist), `<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>404 · ${copy.ka.brand}</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/styles.css?v=court4"></head><body><main class="section"><div class="wrap"><h1>404</h1><p><a class="btn" href="/">${copy.ka.brand}</a> · <a href="/ru/">Русский</a> · <a href="/en/">English</a></p></div></main></body></html>`);
 console.log('Built', langs.length * Object.keys(pages).length, 'pages');
