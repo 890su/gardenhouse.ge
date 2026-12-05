@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "_review/styles-atlas.css"
+        ],
+        "createdAt": "2026-12-05T20:08:58.129Z",
+        "reason": "agent: _review/styles-atlas.css is a non-shipping backup of the retired road-atlas stylesheet kept for reference"
+      }
+    ]
+  }
+}

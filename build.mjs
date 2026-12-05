@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { copy } from './copy.mjs';
-import { site, models, naina66, catalogUrl, calculator } from './site.config.mjs';
+import { site, models, naina66, catalogUrl, calculator, priceEstimate } from './site.config.mjs';
+import { home } from './copy-home.mjs';
 import { calculatorDialog } from './calculator-view.mjs';
 import { raceDialog, promoBanner, raceCopy } from './race-view.mjs';
 
@@ -25,6 +26,7 @@ const icon = {
   down: svg('<path d="M12 5v14M6 13l6 6 6-6"/>', 18),
   pin: svg('<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>', 20),
   phone: svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>', 18),
+  calendar: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', 20),
   check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 18),
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>', 20),
   truck: svg('<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>', 22),
@@ -119,19 +121,82 @@ function specList(m, c, lang, { withPrice = true } = {}) {
 
 // ---------- shared blocks ----------
 function header(c, lang, page) {
-  const home = page === 'garden' ? '' : pageHref(lang, lang, 'garden');
-  const nav = [[`${home}#models`, c.nav.models], [`${home}#price`, c.nav.price], [`${home}#delivery`, c.nav.delivery], [pageHref(lang, lang, 'business'), c.nav.business, page === 'business'], [pageHref(lang, lang, 'property'), c.nav.property, page === 'property']];
-  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('') + (page !== 'property' ? `<a href="#naina-promo" data-promo-open="menu" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : '');
+  const H = home[lang].nav;
+  const base = page === 'garden' ? '' : pageHref(lang, lang, 'garden');
+  const nav = [[`${base}#models`, H.models], [`${base}#how`, H.how], [`${base}#kit`, H.kit], [pageHref(lang, lang, 'business'), H.business, page === 'business'], [pageHref(lang, lang, 'property'), H.property, page === 'property']];
+  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('') + (page !== 'property' ? `<a class="nav-promo" href="#naina-promo" data-promo-open="menu" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : '');
   const wa = contactHref('whatsapp');
   return `<header class="top"><div class="wrap top-in">
     <a class="brand" href="${pageHref(lang, lang, 'garden')}">${logomark}<span>${c.brand}</span></a>
     <nav class="menu" aria-label="${c.navLabel}">${navLinks}</nav>
     <div class="top-act">
       <nav class="langs" aria-label="${c.langLabel}">${langs.map((l) => `<a href="${pageHref(lang, l, page)}" lang="${l}" hreflang="${l}" title="${langName[l]}"${l === lang ? ' aria-current="true"' : ''}>${langShort[l]}</a>`).join('')}</nav>
-      <details class="navdrop"><summary aria-label="${c.menuLabel}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span>${c.menuLabel}</span></summary><nav aria-label="${c.navLabel}">${navLinks}</nav></details>
-      <a class="btn btn-line btn-wa" href="${wa}"${external(wa)} data-event="contact_whatsapp">${icon.whatsapp}<span>${c.whatsapp}</span></a>
+      <details class="navdrop"><summary aria-label="${c.menuLabel}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></summary><nav aria-label="${c.navLabel}">${navLinks}</nav></details>
+      ${site.whatsapp ? `<a class="btn btn-wa" href="${wa}"${external(wa)} data-event="contact_whatsapp">${icon.whatsapp}<span>${c.whatsapp}</span></a>` : ''}
     </div>
   </div></header>`;
+}
+
+// Carved-balcony lattice: the page's only ornament, used as a section seam.
+const lattice = `<svg class="lattice" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 240 24"><defs><pattern id="lt" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 12 12 0l12 12-12 12Z M6 12 12 6l6 6-6 6Z" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></pattern></defs><rect width="240" height="24" fill="url(#lt)"/></svg>`;
+
+// ---------- quiz: four taps, then the model, a price range and the phone ----------
+function quizData(lang, asset) {
+  const Q = home[lang].quiz;
+  return { lang, page: '', endpoint: site.formEndpoint, wa: site.whatsapp, pct: site.assemblyPct, confirmed: priceEstimate.confirmed,
+    kitFrom: priceEstimate.kitFrom, locale: locale[lang], photos: Object.fromEntries(models.map((m) => [m.id, `${asset}${m.id}-scene-small.webp`])), t: Q };
+}
+function quiz(lang, asset, page, { preset = '' } = {}) {
+  const Q = home[lang].quiz;
+  const opt = (name, [v, label, sub], thumb = '') => `<button class="opt" type="button" data-name="${name}" data-value="${v}" aria-pressed="false">${thumb}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  const thumb = (id) => (id === 'unsure' ? `<i class="opt-ico" aria-hidden="true">?</i>` : `<img class="opt-img" src="${asset}${id}-scene-small.webp" alt="" width="96" height="64" loading="lazy" decoding="async">`);
+  const data = { ...quizData(lang, asset), page };
+  return `<div class="quiz" data-quiz${preset ? ` data-preset-purpose="${preset}"` : ''} aria-labelledby="quiz-title-${page}">
+    <div class="quiz-head"><p class="quiz-title" id="quiz-title-${page}">${Q.title}</p><span class="quiz-step" data-step-label>${Q.step.replace('{n}', 1)}</span>
+      <button class="quiz-x" type="button" data-quiz-close aria-label="${Q.close}" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+    <div class="quiz-bar" aria-hidden="true"><i data-bar></i></div>
+    <div class="quiz-stage" aria-live="polite">
+      <fieldset class="qs is-on" data-step="1"><legend>${Q.q1}</legend><div class="opts">${Q.purpose.map((o) => opt('purpose', o)).join('')}</div></fieldset>
+      <fieldset class="qs" data-step="2"><legend>${Q.q2}</legend><div class="opts opts-img">${Q.size.map((o) => opt('size', o, thumb(o[0]))).join('')}</div></fieldset>
+      <fieldset class="qs" data-step="3"><legend>${Q.q3}</legend><div class="chips">${Q.regions.map((r) => `<button class="chip" type="button" data-name="region" data-value="${esc(r)}" aria-pressed="false">${r}</button>`).join('')}</div>
+        <label class="q-field"><span>${Q.village} <small>${Q.villageHint}</small></span><input name="village" type="text" autocomplete="address-level2" maxlength="80"></label>
+        <button class="btn" type="button" data-next>${Q.next}${icon.arrow}</button></fieldset>
+      <fieldset class="qs" data-step="4"><legend>${Q.q4}</legend><div class="opts opts-2">${Q.when.map((o) => opt('when', o)).join('')}</div></fieldset>
+      <form class="qs q-result" data-step="5" novalidate>
+        <figure class="q-photo"><img data-r-photo src="${asset}naina-scene-small.webp" alt="" width="760" height="507" loading="lazy" decoding="async"></figure>
+        <div class="q-offer"><h3 data-r-fits></h3><p class="q-size" data-r-size></p>
+          <dl class="q-price"><div><dt>${Q.kit}</dt><dd data-r-kit></dd></div><div><dt>${Q.built}</dt><dd data-r-built></dd></div><div><dt data-r-dlabel></dt><dd>${Q.deliveryValue}</dd></div></dl>
+          <p class="q-note">${Q.estimate}</p>
+          <label class="q-field"><span>${Q.phone}</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="${esc(Q.phoneHint)}" maxlength="30" aria-describedby="q-err-${page}"></label>
+          <p class="q-err" id="q-err-${page}" role="alert"></p>
+          <div class="q-send"><button class="btn" type="submit" data-send>${Q.send}${icon.arrow}</button><a class="q-wa" data-wa-alt target="_blank" rel="noopener" hidden>${icon.whatsapp}${Q.orWa}</a></div>
+          <p class="q-consent">${Q.consent}</p><p class="q-status" role="status" data-q-status></p>
+        </div>
+      </form>
+      <div class="qs q-done" data-step="6" tabindex="-1"><p class="q-done-msg" data-q-done>${Q.done}</p></div>
+    </div>
+    <button class="quiz-back" type="button" data-back hidden>${Q.back}</button>
+    <script type="application/json" data-quiz-data>${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>
+  </div>`;
+}
+
+// Full-bleed photographic hero with a slot on the right (quiz or short form).
+function photoHero(c, lang, page, asset, imageId, { h1, lead, chip = '', facts = [], caption = '', slot = '', status = '' }) {
+  const H = home[lang].hero; const wa = contactHref('whatsapp');
+  return `<section class="hero2 hero2-${page}" aria-labelledby="hero-title">
+    <div class="hero2-bg">${picture(asset, imageId, caption, { priority: true, sizes: '100vw' })}</div>
+    <div class="wrap hero2-in">
+      <div class="hero2-copy">
+        ${status ? `<p class="status-flag">${icon.pin}<span>${status}</span></p>` : ''}
+        ${chip ? `<p class="price-chip">${chip}</p>` : ''}
+        <h1 id="hero-title">${h1}</h1>
+        <p class="lead">${fill(lead)}</p>
+        ${facts.length ? `<ul class="facts">${facts.map((x) => `<li>${fill(x)}</li>`).join('')}</ul>` : ''}
+        ${site.whatsapp ? `<a class="link-wa" href="${wa}"${external(wa)} data-event="contact_whatsapp">${icon.whatsapp}<span>${H.wa}</span></a>` : ''}
+      </div>
+      <div class="hero2-slot">${slot}</div>
+    </div>
+  </section>`;
 }
 
 function routeStrip(items, { place = '', cls = '' } = {}) {
@@ -199,7 +264,8 @@ function formShell(c, lang, page, kind, fields) {
 }
 
 function direct(c) {
-  const items = [['whatsapp', c.whatsapp, icon.whatsapp], ['telegram', c.telegram, icon.telegram], ['phone', site.phone || c.call, icon.phone]];
+  const items = [['whatsapp', c.whatsapp, icon.whatsapp], ['telegram', c.telegram, icon.telegram], ['phone', site.phone || c.call, icon.phone]].filter(([k]) => site[k]);
+  if (!items.length) return '';
   return `<div class="direct"><p>${c.form.direct}</p><div>${items.map(([k, label, ic]) => { const h = contactHref(k); return `<a class="btn btn-line" href="${h}"${external(h)} data-event="contact_${k}">${ic}<span>${label}</span></a>`; }).join('')}</div></div>`;
 }
 
@@ -209,7 +275,7 @@ function footer(c, lang, page) {
     <nav aria-label="${c.navLabel}"><a href="${pageHref(lang, lang, 'garden')}#models">${c.nav.models}</a><a href="${pageHref(lang, lang, 'garden')}#price">${c.nav.price}</a><a href="${pageHref(lang, lang, 'garden')}#delivery">${c.nav.delivery}</a><a href="${pageHref(lang, lang, 'business')}">${c.nav.business}</a><a href="${pageHref(lang, lang, 'property')}">${c.nav.property}</a><a href="${catalogUrl}" target="_blank" rel="noopener">${c.source.replace(/,.*$/, '')}</a></nav>
     <p class="foot-note">${c.footer.note}</p>
   </div></footer>
-  <div class="dock" data-dock><a class="btn" href="#request" data-event="dock_request"><span>${c[page].heroCta}</span>${icon.arrow}</a><a class="btn btn-line" href="${contactHref('whatsapp')}"${external(contactHref('whatsapp'))} aria-label="${c.whatsapp}" data-event="contact_whatsapp">${icon.whatsapp}</a></div>`;
+  <div class="dock" data-dock>${page === 'property' ? `<a class="btn" href="#request" data-event="dock_request"><span>${c[page].heroCta}</span>${icon.arrow}</a>` : `<button class="btn" type="button" data-quiz-open data-event="dock_quiz"><span>${home[lang].dock}</span>${icon.arrow}</button>`}${site.whatsapp ? `<a class="btn btn-line" href="${contactHref('whatsapp')}"${external(contactHref('whatsapp'))} aria-label="${c.whatsapp}" data-event="contact_whatsapp">${icon.whatsapp}</a>` : ''}</div>`;
 }
 
 function hero(c, lang, page, asset, imageId, imageAlt, figcap, quickFields, extra = '') {
@@ -229,93 +295,72 @@ function hero(c, lang, page, asset, imageId, imageAlt, figcap, quickFields, extr
 
 // ---------- garden page ----------
 function gardenPage(c, lang, asset) {
-  const t = c.garden; const F = c.form; const f = numberFmt(lang);
-  const quick = [
-    field('q-place', F.place, input('q-place', 'place', { hint: F.placeHint, req: F.required.place, auto: 'address-level2' }), { required: true }),
-    field('q-phone', F.phone, input('q-phone', 'phone', { type: 'tel', hint: F.phoneHint, req: F.required.phone, auto: 'tel', mode: 'tel' }), { required: true }),
-  ].join('');
-  const priceSigns = `<dl class="signs">
-    <div class="sign sign-price"><dt>${t.priceTag}</dt><dd><b>${c.units.from ? `${c.units.from} ` : ''}${f(site.priceFrom)}</b> ${c.units.gel}${lang === 'ka' ? '-დან' : ''}</dd><dd class="sign-note">${t.priceNote}</dd></div>
-    <div class="sign"><dt>${t.assemblyTag}</dt><dd><b>+${site.assemblyPct[0]}–${site.assemblyPct[1]}%</b></dd><dd class="sign-note">${t.assemblyNote}</dd></div>
-  </dl>`;
-  const heroBlock = hero(c, lang, 'garden', asset, 'elza', `${c.models.elza.name} · ${c.render}`, `<b>${c.models.elza.name}</b><span>${f(3.8)} × ${f(4.8)} ${c.units.m} · ${f(11.3)} + ${f(4.2)} ${c.units.m2}</span><span>${c.render}</span>`, quick, priceSigns);
+  const t = c.garden; const f = numberFmt(lang); const H = home[lang];
+  const est = priceEstimate.kitFrom;
+  const heroBlock = photoHero(c, lang, 'garden', asset, 'naina', { h1: H.hero.h1, lead: H.hero.lead, chip: fill(H.hero.priceChip), caption: H.hero.photo, slot: quiz(lang, asset, 'garden') });
 
-  const route = `<section class="route-band" aria-label="${esc(t.route.map(([a]) => fill(a)).join(' → '))}"><div class="wrap">${routeStrip(t.route, { place: t.routePlaceholder })}</div></section>`;
-
-  const season = `<section class="season section" aria-labelledby="season-title"><div class="wrap season-grid">
-    <div><h2 id="season-title">${t.season.h2}</h2><p>${fill(t.season.text)}</p></div>
-    <div><ol class="months">${t.season.steps.map(([when, what], i) => `<li${i === t.season.steps.length - 1 ? ' class="goal"' : ''}><b>${when}</b><span>${what}</span></li>`).join('')}</ol><p class="fine">${t.season.note}</p></div>
-  </div></section>`;
-
-  const modelRows = models.map((m) => {
-    const M = c.models[m.id];
-    return `<article class="model" id="model-${m.id}" aria-labelledby="name-${m.id}">
-      <figure class="model-photo">${picture(asset, m.id, `${M.name} · ${c.render}`, { sizes: '(max-width: 760px) 100vw, 40vw' })}<figcaption>${c.render}</figcaption></figure>
-      <div class="model-body">
-        <header><h3 id="name-${m.id}">${M.name}</h3><p class="use">${M.use}</p></header>
-        <p>${M.text}</p>
-        ${specList(m, c, lang)}
-        <div class="model-act"><a class="btn" href="#price" data-quote-model="${m.id}" aria-haspopup="dialog" aria-controls="house-calculator">${t.models.cta}</a>${m.id === 'naina' ? `<a class="promo-card-link" href="#naina-promo" data-promo-open="card" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : ''}</div>
+  const M = H.models;
+  const cards = models.map((m) => {
+    const name = c.models[m.id].name; const kit = est[m.id];
+    return `<article class="house" id="model-${m.id}" aria-labelledby="name-${m.id}">
+      <figure class="house-photo">${picture(asset, m.id, `${name} · ${c.render}`, { sizes: '(max-width: 760px) 100vw, 33vw' })}</figure>
+      <div class="house-body">
+        <h3 id="name-${m.id}">${name}</h3>
+        <p class="house-use">${c.models[m.id].use}</p>
+        <p class="house-size">${f(m.w)} × ${f(m.d)} ${c.units.m} · ${f(total(m))} ${c.units.m2}</p>
+        <p class="house-price">${kit ? `<span>${M.from}</span> <b>${f(kit)} GEL${lang === 'ka' ? '-დან' : ''}</b>${priceEstimate.confirmed ? '' : ` <small>${M.estimate}</small>`}` : `<b>${M.onRequest}</b>`}</p>
+        <div class="house-act"><button class="btn" type="button" data-quiz-open data-quiz-model="${m.id}">${M.ask}${icon.arrow}</button>
+          <a class="link" href="#model-${m.id}" data-quote-model="${m.id}" aria-haspopup="dialog" aria-controls="house-calculator">${M.configure}</a></div>
       </div>
-      <figure class="model-plan">${plan(m, c, lang)}<figcaption>${c.schematic} · <a href="${catalogUrl}#page=${m.page}" target="_blank" rel="noopener">${c.source} ${m.page}</a></figcaption></figure>
     </article>`;
   }).join('');
-  const modelsBlock = `<section class="models section" id="models" aria-labelledby="models-title"><div class="wrap">
-    <div class="head"><h2 id="models-title">${t.models.h2}</h2><p>${t.models.lead}</p></div>
-    <div class="model-list">${modelRows}</div>
-    <div class="more">
-      <div><h3>${t.models.more}</h3><p>${t.models.moreText}</p><a class="btn btn-line" href="#request" data-intent="catalog" data-event="catalog_request">${t.models.moreCta}${icon.arrow}</a></div>
-      <p class="fixed">${icon.info}<span>${t.models.fixed}</span></p>
-    </div>
+  const modelsBlock = `<section class="houses section" id="models" aria-labelledby="models-title"><div class="wrap">
+    <div class="head"><h2 id="models-title">${M.h2}</h2><p>${M.lead}</p></div>
+    <div class="house-grid">${cards}</div>
+    <p class="more">${M.more} <a href="#request" data-intent="catalog" data-event="catalog_request">${M.moreCta}${icon.arrow}</a></p>
+  </div></section>`;
+
+  const W = H.how;
+  const how = `<section class="how section" id="how" aria-labelledby="how-title">${lattice}<div class="wrap">
+    <h2 id="how-title">${W.h2}</h2>
+    <ol class="how-steps">${W.steps.map(([h, d], i) => `<li><span class="how-n">${i + 1}</span><h3>${h}</h3><p>${fill(d)}</p></li>`).join('')}</ol>
+    <p class="how-season">${icon.calendar}<span>${W.season}</span></p>
   </div></section>`;
 
   const K = t.kit;
-  const kitBlock = `<section class="kit section" id="kit" aria-labelledby="kit-title"><div class="wrap">
-    <div class="head"><h2 id="kit-title">${K.h2}</h2><p>${K.lead}</p></div>
-    <div class="kit-grid">
-      <figure class="section-cut">${houseSection(K.labels)}<figcaption><span class="sw sw-in"></span>${c.legend.included}<span class="sw sw-out"></span>${c.legend.separate}</figcaption></figure>
-      <div class="kit-lists">
-        <ol class="layers">${[['roof', 'out'], ['rafters', 'in'], ['wall', 'in'], ['window', 'in'], ['floor', 'in'], ['base', 'out']].map(([k, s], i) => `<li class="${s}" data-layer="${k}"><span class="mk">${i + 1}</span>${K.labels[k]}</li>`).join('')}</ol>
-        <div class="kit-cols">
-          <div><h3><span class="sw sw-in"></span>${c.legend.included}</h3><ul class="incl">${K.included.map(([h, d]) => `<li><b>${h}</b><span>${d}</span></li>`).join('')}</ul></div>
-          <div><h3><span class="sw sw-out"></span>${c.legend.separate}</h3><ul class="excl">${K.separate.map((s) => `<li>${s}</li>`).join('')}</ul></div>
-        </div>
-      </div>
-    </div>
-    <div class="notes"><div class="note note-roof"><h3>${K.roofTitle}</h3><p>${K.roofText}</p></div><div class="note"><h3>${K.wallTitle}</h3><p>${K.wallText}</p></div></div>
+  const kit = `<section class="kit2 section" id="kit" aria-labelledby="kit-title"><div class="wrap kit2-grid">
+    <div class="kit2-head"><h2 id="kit-title">${H.kit.h2}</h2><p>${K.lead.replace(/ Всё, что отмечено.*$| Everything hatched.*$/, '')}</p>
+      <div class="roof-note"><h3>${K.roofTitle}</h3><p>${K.roofText}</p></div></div>
+    <div class="kit2-col"><h3>${H.kit.inKit}</h3><ul class="incl">${K.included.map(([h, d]) => `<li>${icon.check}<div><b>${h}</b><span>${d}</span></div></li>`).join('')}</ul></div>
+    <div class="kit2-col kit2-sep"><h3>${H.kit.separate}</h3><ul class="excl">${K.separate.map((x) => `<li>${x}</li>`).join('')}</ul></div>
   </div></section>`;
 
-  const P = t.price;
-  const priceBlock = `<section class="price section" id="price" aria-labelledby="price-title"><div class="wrap">
-    <div class="head"><h2 id="price-title">${P.h2}</h2><p>${P.lead}</p></div>
-    <form class="estimator" data-estimator data-pct="${site.assemblyPct.join(',')}" data-locale="${locale[lang]}" data-gel="${c.units.gel}" data-on-request="${esc(c.spec.onRequest)}" data-by-calc="${esc(P.byCalc)}" data-kit-label="${esc(P.kit)}" onsubmit="return false">
-      <fieldset class="pick"><legend>${P.modelLabel}</legend>${models.map((m, i) => `<label><input type="radio" name="model" value="${m.id}" data-price="${m.price ?? ''}"${i === 0 ? ' checked' : ''}><span><b>${c.models[m.id].name}</b><small>${f(total(m))} ${c.units.m2}</small></span></label>`).join('')}</fieldset>
-      <div class="ledger">
-        <div class="line fixed-line"><span class="sw sw-in"></span><div><b>${P.kit}</b><small>${P.kitNote}</small></div><output data-kit>${c.spec.onRequest}</output></div>
-        <label class="line"><input type="checkbox" name="assembly" checked data-label="${esc(P.assembly)}"><div><b>${P.assembly}</b><small>${fill(P.assemblyNote)}</small></div><output data-assembly>${site.assemblyPct[0]}–${site.assemblyPct[1]}%</output></label>
-        <label class="line"><input type="checkbox" name="delivery" checked><div><b>${P.delivery}</b><small>${P.deliveryNote}</small></div><output data-delivery>${P.byAddress}</output></label>
-        <p class="ledger-sub">${P.extrasTitle} <span>· ${P.byCalc}</span></p>
-        <div class="extras">${P.extras.map((x) => `<label class="line extra"><input type="checkbox" name="extra" value="${esc(x)}"><div><b>${x}</b></div></label>`).join('')}</div>
-      </div>
-      <aside class="tally" aria-live="polite"><p>${P.total}</p><output class="tally-sum" data-total hidden></output><ul class="tally-list" data-tally-list></ul><p class="fine">${P.totalNote}</p><button class="btn" type="button" data-estimate-send data-event="quote_start">${P.cta}${icon.arrow}</button></aside>
-    </form>
+  const T = H.trust;
+  const trust = `<section class="trust section" aria-labelledby="trust-title"><div class="wrap trust-grid">
+    <figure class="trust-photo">${picture(asset, 'naina-land', T.photo, { sizes: '(max-width: 900px) 100vw, 50vw' })}</figure>
+    <div><h2 id="trust-title">${T.h2}</h2><ul class="trust-list">${T.items.map(([h, d]) => `<li><h3>${h}</h3><p>${d}</p></li>`).join('')}</ul></div>
   </div></section>`;
 
-  const D = t.delivery;
-  const deliveryBlock = `<section class="delivery section" id="delivery" aria-labelledby="delivery-title"><div class="wrap">
-    <div class="head"><h2 id="delivery-title">${D.h2}</h2></div>
-    <div class="ways">${[[icon.truck, D.georgia], [icon.globe, D.abroad], [icon.crane, D.pickup]].map(([ic, [h, p]]) => `<div class="way">${ic}<h3>${h}</h3><p>${p}</p></div>`).join('')}</div>
-    <div class="table-wrap"><table class="packs"><thead><tr>${D.table.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${models.map((m) => `<tr><th scope="row">${c.models[m.id].name}</th><td>${m.packs} ${plural(m.packs, c.spec.pack)}</td><td>${f(m.packLen)} ${c.units.m}</td><td>≈ ${f(m.weight / 1000)} ${c.spec.weight}</td></tr>`).join('')}</tbody></table></div>
+  const P = H.promo;
+  const promo = `<section class="promo2" aria-labelledby="promo-title"><div class="wrap promo2-in">
+    <div><h2 id="promo-title">${P.h2}</h2><p>${P.text}</p></div>
+    <a class="btn" href="#naina-promo" data-promo-open="band" aria-haspopup="dialog" aria-controls="naina-promo">${P.cta}${icon.arrow}</a>
   </div></section>`;
 
-  const sheet = `<section class="sheet section" aria-label="${esc(t.winter.h2)}"><div class="wrap sheet-grid">
-    <div class="cell"><h2>${t.winter.h2}</h2><p>${t.winter.text}</p></div>
-    <div class="cell"><h2>${t.uses.h2}</h2><ul class="chips">${t.uses.items.map((u) => `<li>${u}</li>`).join('')}<li><a href="${pageHref(lang, lang, 'business')}">${t.uses.business}${icon.arrow}</a></li></ul></div>
-    <div class="cell cell-show"><h2>${icon.pin}${t.showroom.h2}</h2><p>${t.showroom.text}</p><a class="btn btn-line" href="#request" data-intent="showroom">${t.showroom.cta}${icon.arrow}</a></div>
-    <div class="cell"><h2>${t.frame.h2}</h2><p>${t.frame.text}</p><a class="btn btn-line" href="#request" data-intent="frame">${t.frame.cta}${icon.arrow}</a></div>
-  </div></section>`;
+  return heroBlock + modelsBlock + how + kit + trust + promo + faq(c, t.faq.slice(0, 7)) + finalCta(c, lang, 'garden');
+}
 
-  return heroBlock + route + season + modelsBlock + kitBlock + priceBlock + deliveryBlock + sheet + faq(c, t.faq) + requestSection(c, lang, 'garden', t);
+// Closing band: the quiz again, or just a number (catalogue, showroom and frame intents land here too).
+function finalCta(c, lang, page) {
+  const F = c.form; const H = home[lang].final;
+  const fields = [
+    field('r-phone', F.phone, input('r-phone', 'phone', { type: 'tel', hint: F.phoneHint, req: F.required.phone, auto: 'tel', mode: 'tel' }), { required: true }),
+    field('r-place', F.place, input('r-place', 'place', { hint: H.placeHint, req: F.required.place, auto: 'address-level2' }), { required: true }),
+  ].join('');
+  return `<section class="final section" id="request" tabindex="-1" aria-labelledby="request-title"><div class="wrap final-grid">
+    <div><h2 id="request-title">${H.h2}</h2><p>${H.text}</p><button class="btn btn-light" type="button" data-quiz-open>${H.quiz}${icon.arrow}</button>${direct(c)}</div>
+    ${formShell(c, lang, page, 'full', fields)}
+  </div></section>`;
 }
 
 function houseSection(L) {
@@ -341,7 +386,8 @@ function businessPage(c, lang, asset) {
     field('q-site', F.site, input('q-site', 'site', { hint: F.siteHint, req: F.required.site }), { required: true }),
     field('q-phone', F.phone, input('q-phone', 'phone', { type: 'tel', hint: F.phoneHint, req: F.required.phone, auto: 'tel', mode: 'tel' }), { required: true }),
   ].join('');
-  const heroBlock = hero(c, lang, 'business', asset, 'naina', `${c.models.naina.name} · ${c.render}`, `<b>${c.models.naina.name}</b><span>${f(5)} × ${f(5)} ${c.units.m} · ${f(22)} ${c.units.m2}</span><span>${c.render}</span>`, quick);
+  void quick;
+  const heroBlock = photoHero(c, lang, 'business', asset, 'naina', { h1: t.h1, lead: t.lead, caption: home[lang].hero.photo, slot: quiz(lang, asset, 'business', { preset: 'business' }) });
   const spot = `<section class="spot section" aria-labelledby="spot-title"><div class="wrap spot-grid">
     <div><h2 id="spot-title">${t.spot.h2}</h2><p>${t.spot.text}</p>${specList(naina, c, lang)}<p class="model-act"><a class="btn" href="#request" data-quote-model="naina" aria-haspopup="dialog" aria-controls="house-calculator">${c.garden.models.cta}</a></p></div>
     <figure class="model-plan big">${plan(naina, c, lang)}<figcaption>${c.schematic} · <a href="${catalogUrl}#page=${naina.page}" target="_blank" rel="noopener">${c.source} ${naina.page}</a></figcaption></figure>
@@ -371,7 +417,7 @@ function propertyPage(c, lang, asset) {
     field('q-phone', F.phone, input('q-phone', 'phone', { type: 'tel', hint: F.phoneHint, req: F.required.phone, auto: 'tel', mode: 'tel' }), { required: true }),
     field('q-district', F.district, select('q-district', 'district', F.districtOptions.map((o) => [o, o]))),
   ].join('');
-  const heroBlock = hero(c, lang, 'property', asset, 'naina-land', `${c.models.naina66.name} · ${c.render}`, `<b>${c.models.naina66.name}</b><span>${f(31.9)} ${c.units.m2}</span><span>${c.render}</span>`, quick);
+  const heroBlock = photoHero(c, lang, 'property', asset, 'naina-land', { h1: t.h1, lead: t.lead, status: t.status, caption: `${c.models.naina66.name} · ${c.render}`, slot: `<div class="hero-form"><p class="hero-form-title">${t.heroCta}</p>${formShell(c, lang, 'property', 'quick', quick)}<p class="fine">${t.heroNote}</p></div>` });
   const spot = `<section class="spot section" aria-labelledby="spot-title"><div class="wrap spot-grid">
     <div><h2 id="spot-title">${t.spot.h2}</h2><p>${t.spot.text}</p>${specList(naina66, c, lang, { withPrice: false })}</div>
     <figure class="model-plan big">${plan(naina66, c, lang)}<figcaption>${c.schematic} · <a href="${catalogUrl}#page=${naina66.page}" target="_blank" rel="noopener">${c.source} ${naina66.page}</a></figcaption></figure>
@@ -406,7 +452,7 @@ function render(lang, page) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <meta name="robots" content="${site.index ? 'index, follow' : 'noindex, nofollow'}">
-<meta name="theme-color" content="#16201b">
+<meta name="theme-color" content="#f4efe5">
 ${canonical ? `<link rel="canonical" href="${canonical}">` : ''}
 ${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${alt(l)}">`).join('\n')}
 <link rel="alternate" hreflang="x-default" href="${alt('ka')}">
@@ -416,16 +462,18 @@ ${langs.map((l) => `<link rel="alternate" hreflang="${l}" href="${alt(l)}">`).jo
 <meta property="og:locale" content="${ogLocale[lang]}">
 ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}${ogImage ? `\n<meta property="og:image" content="${ogImage}">` : ''}
 <link rel="icon" href="${asset}mark.svg" type="image/svg+xml">
-<link rel="preload" href="${asset}firago-heavy.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${asset}firago-regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${root}styles.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600${lang === 'ka' ? '&family=Noto+Serif+Georgian:wght@600' : ''}&display=swap">
+<link rel="stylesheet" href="${root}styles.css?v=court4">
 ${page !== 'property' ? `<link rel="stylesheet" href="${root}calculator.css?v=calculate6"><link rel="stylesheet" href="${root}naina-race.css?v=promo1">` : ''}
 <script>document.documentElement.classList.add("js")</script>
-<script type="module" src="${root}main.js?v=promo1"></script>
+<script type="module" src="${root}main.js?v=court1"></script>
+${page !== 'property' ? `<script type="module" src="${root}quiz.js?v=court2"></script>` : ''}
 ${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script><script type="module" src="${root}calculator.js?v=calculate6"></script><script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
-<body class="p-${page}">
+<body class="p-${page} l-${lang}">
 <a class="skip" href="#main">${c.skip}</a>
 ${header(c, lang, page)}
 <main id="main">
@@ -433,15 +481,20 @@ ${body}
 </main>
 ${footer(c, lang, page)}
 ${page !== 'property' ? calculatorDialog({ c, lang, page, asset, models, calculator, site, plan, picture, formShell, field, input }) : ''}
-${page !== 'property' ? raceDialog({ lang, root, site }) + promoBanner({ lang, root, site }) : ''}
+${page !== 'property' ? raceDialog({ lang, root, site }) + promoBanner({ lang, root, site }) + `<dialog class="quiz-dialog" id="quiz-dialog" aria-label="${esc(home[lang].quiz.title)}"></dialog>` : ''}
 </body>
 </html>
 `;
 }
 
+const NBSP = /(^|[\s(«„])((?:[вксуоияаВКСУОИЯА]|по|на|за|до|от|из|не|но|для|без|при|во|со|об)) /g;
+function tieShortWords(html) {
+  return html.replace(/>([^<]+)</g, (m, text) => `>${text.replace(NBSP, '$1$2\u00a0').replace(NBSP, '$1$2\u00a0')}<`);
+}
+
 for (const lang of langs) {
   const folder = lang === 'ka' ? dist : new URL(`${lang}/`, dist);
   await mkdir(folder, { recursive: true });
-  await Promise.all(Object.keys(pages).map((page) => writeFile(new URL(pages[page], folder), render(lang, page))));
+  await Promise.all(Object.keys(pages).map((page) => writeFile(new URL(pages[page], folder), lang === 'ru' ? tieShortWords(render(lang, page)) : render(lang, page))));
 }
 console.log('Built', langs.length * Object.keys(pages).length, 'pages');

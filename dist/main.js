@@ -218,7 +218,7 @@ for (const form of document.querySelectorAll('[data-form]')) {
 const dock = document.querySelector('[data-dock]');
 const request = document.querySelector('#request');
 if (dock && request && 'IntersectionObserver' in window) {
-  const hero = document.querySelector('.hero');
+  const hero = document.querySelector('.hero2, .hero');
   let inRequest = false; let inHero = true;
   const sync = () => dock.classList.toggle('is-hidden', inRequest || inHero);
   new IntersectionObserver(([e]) => { inRequest = e.isIntersecting; sync(); }, { threshold: 0.15 }).observe(request);

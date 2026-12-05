@@ -39,6 +39,14 @@ export const models = [
   { id: 'naina', w: 5, d: 5, wall: 44, rooms: [['room', 19.1], ['bath', 2.9]], packs: 2, packLen: 6, weight: 2543, price: null, page: 74, stock: false },
 ];
 
+// ОЦЕНКА: «комплект от» по моделям для сайта и квиза. Не подтверждено владельцем — проверьте до запуска.
+// Пустой объект или null у модели — сайт пишет «цена по запросу».
+export const priceEstimate = {
+  confirmed: false, // true — убрать пометку «ориентир» на сайте
+  kitFrom: { elza: 12000, diogu: 18000, naina: 28000 }, // GEL, комплект при самовывозе
+  deliveryNote: true, // доставка всегда «по адресу», в диапазон не входит
+};
+
 // Вариант «Наины» для дома с участком
 export const naina66 = { id: 'naina66', w: 6, d: 6, wall: 44, rooms: [['room', 28.6], ['bath', 3.3]], page: 74 };
 
