@@ -13,3 +13,5 @@
 Images: art/assembly/quiz-site-diogu-desktop.png, quiz-site-naina-half-built.png, quiz-site-elza-mobile-ka.png (local review files outside deployed dist).
 
 The calculator still labels illustrative prices; no real contact endpoint or new discount terms were introduced. A native-speaker review and physical-device performance remain outside browser emulation.
+
+Release: feature commit f1b06ef pushed to origin/main. Cloudflare deployment7210f25d published. Main technical domain verified with live Three.js scene and no page errors; roof forward/reverse regression passed on production. Local preview remains available on127.0.0.1:5173 for the user's existing tab.
