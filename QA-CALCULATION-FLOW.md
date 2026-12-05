@@ -8,3 +8,5 @@
 - New preview.webp files are captures of the actual live model canvas with original quiz landscape and no people; provenance JSON included. Quiz assets/scripts unchanged.
 
 Screens: art/assembly/calculate-first-desktop-before.png, calculate-first-desktop-after.png, calculate-first-mobile-ka-before.png, calculate-first-mobile-ka-after.png. Initial captures preceded the final static-preview and word-wrap refinements; functional assertions were rerun with those refinements. No real enquiry was sent during QA.
+
+Release: code1b556d1 pushed; Cloudflare6cbd467c published. Explicit calculation integration passed on the main technical domain for desktop and Georgian/English mobile. Russian320px initial form has no overflow. Final desktop screenshot: calculate-first-desktop-before-final.png. Static3D preview, hidden initial amount and calculate6 module verified live.
