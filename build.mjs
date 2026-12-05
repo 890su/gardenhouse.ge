@@ -309,8 +309,7 @@ function gardenPage(c, lang, asset) {
         <p class="house-use">${c.models[m.id].use}</p>
         <p class="house-size">${f(m.w)} × ${f(m.d)} ${c.units.m} · ${f(total(m))} ${c.units.m2}</p>
         <p class="house-price">${kit ? `<span>${M.from}</span> <b>${f(kit)} GEL${lang === 'ka' ? '-დან' : ''}</b>${priceEstimate.confirmed ? '' : ` <small>${M.estimate}</small>`}` : `<b>${M.onRequest}</b>`}</p>
-        <div class="house-act"><button class="btn" type="button" data-quiz-open data-quiz-model="${m.id}">${M.ask}${icon.arrow}</button>
-          <a class="link" href="#model-${m.id}" data-quote-model="${m.id}" aria-haspopup="dialog" aria-controls="house-calculator">${M.configure}</a></div>
+        <div class="house-act"><a class="btn" href="#model-${m.id}" data-quote-model="${m.id}" aria-haspopup="dialog" aria-controls="house-calculator">${M.ask}${icon.arrow}</a></div>
       </div>
     </article>`;
   }).join('');
