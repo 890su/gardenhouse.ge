@@ -1,7 +1,7 @@
 # Cloudflare Pages
 
 Текущий технический адрес: https://simal-house.pages.dev/ (русский: /ru/, английский: /en/).
-Проект: `simal-house`, production-ветка: `main`. Будущий домен `gardenhouse.ge` пока не подключён.
+Проект: `simal-house`, production-ветка: `main`. Домены: `gardenhouse.ge` и `www.gardenhouse.ge` (подключены 05.12.2026 как custom domains проекта; зона на DNS Cloudflare). В `site.config.mjs` `baseUrl: 'https://gardenhouse.ge'`; индексация пока выключена (`index: false`).
 
 Команды из `D:/aibrain/04_projects/GHGE/landing-variants`:
 

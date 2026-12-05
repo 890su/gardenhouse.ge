@@ -438,7 +438,7 @@ function render(lang, page) {
   const title = fill(t.title);
   const description = fill(t.description);
   const canonical = absolute(lang, page);
-  const ogImage = site.baseUrl ? `${site.baseUrl}/assets/${{ garden: 'elza', business: 'naina', property: 'naina-land' }[page]}-scene.webp` : '';
+  const ogImage = site.baseUrl ? `${site.baseUrl}/assets/${{ garden: 'naina', business: 'naina', property: 'naina-land' }[page]}-scene.webp` : '';
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Organization', name: c.brand, ...(site.baseUrl ? { url: site.baseUrl } : {}), areaServed: 'GE', address: { '@type': 'PostalAddress', addressLocality: lang === 'ka' ? 'ბათუმი' : lang === 'ru' ? 'Батуми' : 'Batumi', addressCountry: 'GE' }, ...(site.phone ? { telephone: site.phone } : {}) },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: fill(q), acceptedAnswer: { '@type': 'Answer', text: fill(a) } })) },

@@ -3,7 +3,7 @@
 
 export const site = {
   // Адрес сайта без слэша в конце, например 'https://ezo.ge'. Нужен для canonical, hreflang и Open Graph.
-  baseUrl: '',
+  baseUrl: 'https://gardenhouse.ge',
   // false — страницы закрыты от индексации (прототип). Перед запуском поставить true.
   index: false,
 
