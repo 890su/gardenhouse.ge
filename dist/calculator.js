@@ -1,5 +1,5 @@
 import { estimate, normalizeSelection } from './quote-engine.mjs';
-import { createAssemblyPlayer } from './assembly-viewer.mjs?v=calculate6';
+import { createAssemblyPlayer } from './assembly-viewer.mjs?v=backdrop8';
 import { createConstructionPlan } from './construction-plan.mjs';
 import { createStageScale } from './stage-scale.mjs';
 

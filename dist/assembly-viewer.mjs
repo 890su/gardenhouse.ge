@@ -47,9 +47,30 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
       camera.aspect = width / height; camera.updateProjectionMatrix();
     }
   }
-  function siteMix() {
-    backgroundMix = 0; backdrop.style.opacity = '0';
-    photo.dataset.view = 'site'; invalidate();
+  // Photo plate of the empty plot fades in behind the finished house: the 3D sky, ground and trees
+  // fade out over it. Any camera input sets the value back to 0 (plain 3D site).
+  let skyDome = null, siteMaterials = null;
+  function siteMix(value = 0) {
+    backgroundMix = value; backdrop.style.opacity = String(value);
+    if (scene && THREE) {
+      if (value > 0 && !skyDome && scene.background?.isTexture) {
+        skyDome = new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), new THREE.MeshBasicMaterial({ map: scene.background, side: THREE.BackSide, transparent: true, depthWrite: false, fog: false }));
+        skyDome.renderOrder = -1; skyDome.frustumCulled = false; scene.add(skyDome); scene.background = null;
+      }
+      if (skyDome) { skyDome.position.copy(camera.position); skyDome.material.opacity = 1 - value; skyDome.visible = value < .999; }
+      if (root && !siteMaterials) {
+        siteMaterials = [];
+        root.traverse((object) => {
+          let node = object, site = false;
+          while (node && node !== root) { if (/^(Ground|Gravel_pad|Tree)/.test(node.name)) { site = true; break; } node = node.parent; }
+          if (!site || !object.isMesh) return;
+          object.material = [].concat(object.material).map((m) => { const c = m.clone(); c.transparent = true; siteMaterials.push(c); return c; });
+          if (object.material.length === 1) object.material = object.material[0];
+        });
+      }
+      for (const m of siteMaterials || []) { m.opacity = 1 - value; m.depthWrite = value < .5; }
+    }
+    photo.dataset.view = value > .99 ? 'site' : 'studio'; invalidate();
   }
   function pose(theta, phi, distance = radius) {
     const spherical = new THREE.Spherical(distance, clamp(phi, .28, Math.PI / 2 - .025), theta);
@@ -226,7 +247,12 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
         if (revision !== cameraRevision || cameraBusy()) { cameraRemaining = 850; continue; }
         resumePhase = 'backdrop';
       }
-      siteMix(0); resumePhase = 'ended'; photo.dataset.motion = 'complete'; playback('ended'); callbacks.onComplete(); return;
+      const from = backgroundMix;
+      if (!await tween(700 * (1 - from), (u) => {
+        if (revision === cameraRevision && !cameraBusy()) siteMix(from + (1 - from) * ease(u));
+      }, activeToken)) return;
+      if (revision !== cameraRevision || cameraBusy()) { resumePhase = 'camera'; cameraRemaining = 850; continue; }
+      resumePhase = 'ended'; photo.dataset.motion = 'complete'; playback('ended'); callbacks.onComplete(); return;
     }
   }
   function configure(modelId, sourceBase, backgroundUrl, info = {}, options = {}) {
@@ -236,7 +262,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     modelInfo = { ...info, id: modelId }; selection = { ...options }; plan = createConstructionPlan(selection);
     currentProgress = 1; resumePhase = 'build'; cameraRemaining = 850; gesture = null; fallbackMode = false;
     cameraRevision += 1; lastCameraInput = -Infinity;
-    base = sourceBase; canvas.hidden = true; photo.classList.remove('has-orbit'); backdrop.style.backgroundImage = `url(${JSON.stringify(backgroundUrl)})`;
+    siteMaterials = null; base = sourceBase; canvas.hidden = true; photo.classList.remove('has-orbit'); backdrop.style.backgroundImage = `url(${JSON.stringify(backgroundUrl)})`;
     siteMix(0); photo.dataset.assemblyModel = modelId; photo.dataset.motion = 'idle';
     playback('idle');
   }
@@ -258,7 +284,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     invalidate();
   }
   async function continueTransition(activeToken) {
-    playback('playing');
+    playback('playing'); siteMix(0);
     photo.dataset.motion = 'playing'; photo.classList.add('is-building');
     const targetState = transitionTarget;
     for (const key of constructionChanges(transitionState, targetState)) {
