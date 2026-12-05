@@ -1,7 +1,7 @@
 export const calculatorCopy = {
   ru: {
     stageNames: {kit:'Подготовка',foundation:'Основание',floor:'Пол',walls:'Стены',roof:'Крыша',joinery:'Окна и двери',treatment:'Обработка дерева'}, inspectKit:'Показать комплект',
-    title: 'Ваш дом, ваша комплектация', close: 'Закрыть калькулятор', calculate: 'Рассчитать стоимость',
+    title: 'Ваш дом, ваша комплектация', close: 'Закрыть калькулятор', calculate: 'Рассчитать предварительную стоимость', recalculate: 'Пересчитать стоимость',
     photo: '3D-модель', plan: 'Планировка', replay: 'Собрать дом', stop: 'Остановить', motionLoading: 'Загружаем 3D-модель…', motionError: '3D-модель недоступна. Расчёт и заявка продолжают работать.',
     pause: 'Пауза', resume: 'Продолжить', tapPause: 'Тап по сцене — пауза', tapResume: 'Тап по сцене — продолжить сборку', pausedNote: 'На паузе · тап для продолжения',
     rotateHint: 'Тап — пауза или продолжение. Перетаскивание — вращение.', rotateLabel: 'Тап, пробел или Enter — пауза или продолжение. Вращение — перетаскиванием или стрелками. Home — вид на участке. Масштаб — колесом или двумя пальцами.', siteView: 'На участке', flatHint: 'Тап — пауза или продолжение. Вращение недоступно на этом устройстве.',
@@ -41,7 +41,7 @@ export const calculatorCopy = {
   },
   en: {
     stageNames: {kit:'Preparation',foundation:'Foundation',floor:'Floor',walls:'Walls',roof:'Roof',joinery:'Windows and doors',treatment:'Wood treatment'}, inspectKit:'View the kit',
-    title: 'Your cabin, your specification', close: 'Close calculator', calculate: 'Calculate cost',
+    title: 'Your cabin, your specification', close: 'Close calculator', calculate: 'Calculate estimated cost', recalculate: 'Recalculate cost',
     photo: '3D model', plan: 'Floor plan', replay: 'Build this cabin', stop: 'Stop', motionLoading: 'Loading 3D model…', motionError: 'The 3D model is unavailable. You can still calculate the price and send an enquiry.',
     pause: 'Pause', resume: 'Continue', tapPause: 'Tap the scene to pause', tapResume: 'Tap the scene to continue building', pausedNote: 'Paused · tap to continue',
     rotateHint: 'Tap to pause or continue. Drag to rotate.', rotateLabel: 'Tap, Space or Enter to pause or continue. Drag or use arrows to rotate. Home restores the site view. Zoom with the wheel or pinch.', siteView: 'On the plot', flatHint: 'Tap to pause or continue. Rotation is unavailable on this device.',
@@ -81,7 +81,7 @@ export const calculatorCopy = {
   },
   ka: {
     stageNames: {kit:'მომზადება',foundation:'საძირკველი',floor:'იატაკი',walls:'კედლები',roof:'სახურავი',joinery:'კარ-ფანჯარა',treatment:'ხის დამუშავება'}, inspectKit:'კომპლექტის ნახვა',
-    title: 'თქვენი სახლი, თქვენი არჩევანი', close: 'კალკულატორის დახურვა', calculate: 'ღირებულების გამოთვლა',
+    title: 'თქვენი სახლი, თქვენი არჩევანი', close: 'კალკულატორის დახურვა', calculate: 'წინასწარი ღირებულების გამოთვლა', recalculate: 'ღირებულების ხელახლა გამოთვლა',
     photo: '3D მოდელი', plan: 'გეგმარება', replay: 'სახლის აწყობა', stop: 'შეჩერება', motionLoading: '3D მოდელი იტვირთება…', motionError: '3D მოდელი მიუწვდომელია. ფასის გამოთვლა და განაცხადის გაგზავნა კვლავ შესაძლებელია.',
     pause: 'პაუზა', resume: 'გაგრძელება', tapPause: 'შეეხეთ სცენას პაუზისთვის', tapResume: 'შეეხეთ სცენას აწყობის გასაგრძელებლად', pausedNote: 'პაუზა · შეეხეთ გასაგრძელებლად',
     rotateHint: 'შეხება — პაუზა ან გაგრძელება. გადათრევა — ბრუნვა.', rotateLabel: 'შეხება, Space ან Enter — პაუზა ან გაგრძელება. ბრუნვა — გადათრევით ან ისრებით. Home — ნაკვეთზე ხედი. მასშტაბი — ბორბლით ან ორი თითით.', siteView: 'ნაკვეთზე', flatHint: 'შეხება — პაუზა ან გაგრძელება. ამ მოწყობილობაზე ბრუნვა მიუწვდომელია.',

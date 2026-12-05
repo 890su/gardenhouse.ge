@@ -1,5 +1,5 @@
 import { estimate, normalizeSelection } from './quote-engine.mjs';
-import { createAssemblyPlayer } from './assembly-viewer.mjs?v=site5';
+import { createAssemblyPlayer } from './assembly-viewer.mjs?v=calculate6';
 import { createConstructionPlan } from './construction-plan.mjs';
 import { createStageScale } from './stage-scale.mjs';
 
@@ -21,29 +21,25 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
   const dimension = new Intl.NumberFormat(data.lang === 'ka' ? 'ka-GE' : data.lang === 'ru' ? 'ru-RU' : 'en-GB', { maximumFractionDigits: 1 });
   const number = (value) => fmt.format(Math.round(value)).replace(/\u00a0|\u202f/g, ' ');
   const range = (values) => values ? `${number(values[0])}${values[0] !== values[1] ? `–${number(values[1])}` : ''} GEL` : T.quoted;
-  // A sticky visual taller than the dialog would trap the scale behind its footer.
-  const visual = $('.qc-visual'), scrollPanel = $('.qc-scroll');
-  const fitVisual = () => visual.style.position = !mobile.matches && visual.offsetHeight > scrollPanel.clientHeight ? 'relative' : '';
-  const visualObserver = new ResizeObserver(fitVisual);
-  visualObserver.observe(visual); visualObserver.observe(scrollPanel);
   const remembered = new Map();
   let model = models.get(modelSelect.value);
   let selection = normalizeSelection(model);
+  let appliedSelection = normalizeSelection(model);
+  let hasCalculated = false;
   let result;
   let returnFocus;
   let buildTimer;
   let building = false;
-  let autoBuildTimer;
   let visibleTab = 'photo';
   let constructionPlan = createConstructionPlan(selection);
-  const replayLabel = () => selection.assembly || selection.foundation || selection.treatment ? T.replay : T.inspectKit;
+  const replayLabel = () => appliedSelection.assembly || appliedSelection.foundation || appliedSelection.treatment ? T.replay : T.inspectKit;
   const scale = createStageScale($('[data-qc-stage-track]'), $('[data-qc-stage-belt]'), $('[data-qc-stage]'), progress => { cancelBuild(false); player.jump(progress); });
   function drawStage(progress, part) {
     scale.draw(progress);
   }
   const player = createAssemblyPlayer($('.qc-photo'), {
     onPlayback(state) {
-      clearTimeout(autoBuildTimer); clearTimeout(buildTimer);
+      clearTimeout(buildTimer);
       building = state === 'playing' || state === 'loading';
       const button = $('[data-qc-replay]'); button.dataset.playback = state;
       button.querySelector('[data-qc-playback-label]').textContent = building ? T.pause : state === 'paused' ? T.resume : replayLabel();
@@ -81,23 +77,34 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
   function writeConfiguration() {
     if (!result) return;
     const config = {
-      model: model.id, options: { ...selection }, currency: 'GEL', demonstration: result.demo,
+      model: model.id, options: { ...appliedSelection }, currency: 'GEL', demonstration: result.demo,
       estimate: { low: result.low, high: result.high, complete: result.complete }, days: result.days,
       lines: result.rows.map((row) => ({ id: row.id, low: row.range?.[0] ?? null, high: row.range?.[1] ?? null, included: row.included })),
     };
-    const summary = `${model.name}; ${T.places[selection.location]}; ${result.rows.map((row) => `${row.included ? T.terraceIncluded : T[row.id]}: ${row.included ? T.included : range(row.range)}`).join('; ')}. ${result.demo ? T.demoNote : !result.complete ? T.unknown : ''}`;
+    const summary = `${model.name}; ${T.places[appliedSelection.location]}; ${result.rows.map((row) => `${row.included ? T.terraceIncluded : T[row.id]}: ${row.included ? T.included : range(row.range)}`).join('; ')}. ${result.demo ? T.demoNote : !result.complete ? T.unknown : ''}`;
     form.elements.namedItem('model').value = model.id;
     form.elements.namedItem('intent').value = T.quoteIntent;
     form.elements.namedItem('configuration').value = JSON.stringify(config);
     form.elements.namedItem('configurationSummary').value = summary;
   }
-  function render({ animate = false } = {}) {
-    result = estimate(model, selection, data.config, data.assemblyPct);
-    selection = result.selection;
-    constructionPlan = createConstructionPlan(selection);
-    scale.setStages(constructionPlan.stages.map(stage => ({ ...stage, name: T.stageNames[stage.id] })));
-    player.setSelection(selection, { animate });
-    $('[data-qc-cutaway]').disabled = !selection.assembly;
+  const resultIsCurrent = () => hasCalculated && JSON.stringify(selection) === JSON.stringify(appliedSelection);
+  function updateResultVisibility() {
+    const current = resultIsCurrent();
+    dialog.dataset.calculated = String(hasCalculated); dialog.dataset.current = String(current);
+    $('[data-qc-result]').hidden = !current; $('#qc-enquiry').hidden = !current;
+    $$('[data-qc-result-detail]').forEach(element => element.hidden = !hasCalculated);
+    $('.qc-photo').inert = !hasCalculated;
+    $('.qc-timeline-heading').hidden = !current;
+    $('[data-qc-parallel]').hidden = !current;
+    $('.qc-timeline>small').hidden = !current;
+    $('[data-qc-footer-label]').textContent = current ? result.demo ? T.demo : !result.complete ? T.subtotal : T.realTotal : model.name;
+    $('[data-qc-footer-total]').textContent = current ? result.low > 0 ? range([result.low, result.high]) : T.pricesPending : `${T.chosen}: ${Object.values(optionInputs).filter(input => input.checked).length}`;
+    $('[data-qc-calculate]').textContent = hasCalculated ? T.recalculate : T.calculate;
+    $('[data-qc-enquire]').textContent = current ? T.leadCta : hasCalculated ? T.recalculate : T.calculate;
+    $('[data-qc-enquire]').setAttribute('aria-controls', current ? 'qc-enquiry' : 'qc-result');
+  }
+  function renderDraft() {
+    selection = normalizeSelection(model, selection);
     for (const [key, input] of Object.entries(optionInputs)) input.checked = selection[key];
     const includedTerrace = model.rooms.some(([key]) => key === 'terrace');
     optionInputs.terrace.disabled = includedTerrace;
@@ -106,9 +113,20 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
     $('[data-qc-note=terrace]').textContent = includedTerrace ? T.included : T.terraceNote;
     $('[data-qc-note=utilities]').textContent = selection.assembly ? T.utilitiesNote : T.utilitiesDisabled;
     placeSelect.value = selection.location;
-    const quantity = Object.values(optionInputs).filter((input) => input.checked).length;
+    const quantity = Object.values(optionInputs).filter(input => input.checked).length;
     $('[data-qc-count]').textContent = `${T.chosen}: ${quantity}`;
     $('[data-qc-spec]').textContent = `${model.name} · ${dimension.format(model.w)} × ${dimension.format(model.d)} ${data.units.m} · ${model.wall} ${data.lang === 'ru' ? 'мм' : data.lang === 'ka' ? 'მმ' : 'mm'} · ${model.stock ? T.stock : T.order}`;
+    for (const key of Object.keys(optionInputs)) {
+      const line = estimate(model, { ...selection, [key]: true, assembly: ['assembly', 'utilities'].includes(key) ? true : selection.assembly }, data.config, data.assemblyPct).rows.find(row => row.id === key);
+      $(`[data-qc-rate="${key}"]`).textContent = line?.included ? T.included : line?.range ? `${key === 'assembly' ? '' : '+ '}${range(line.range)}` : T.quoted;
+    }
+    updateResultVisibility();
+  }
+  function renderResult() {
+    result = estimate(model, appliedSelection, data.config, data.assemblyPct);
+    constructionPlan = createConstructionPlan(appliedSelection);
+    scale.setStages(constructionPlan.stages.map(stage => ({ ...stage, name: T.stageNames[stage.id] })));
+    $('[data-qc-cutaway]').disabled = !appliedSelection.assembly;
     const total = result.low > 0 ? range([result.low, result.high]) : T.pricesPending;
     const label = !result.complete ? T.subtotal : result.demo ? T.total : T.realTotal;
     $('[data-qc-total]').textContent = total;
@@ -117,31 +135,39 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
     $('[data-qc-footer-label]').textContent = result.demo ? T.demo : label;
     $('[data-qc-budget-note]').textContent = [result.demo ? T.demoNote : '', !result.complete ? T.unknown : ''].filter(Boolean).join(' ');
     $('[data-qc-time]').textContent = result.days ? `${Math.ceil(result.days[0] / 7)}–${Math.ceil(result.days[1] / 7)} ${T.weeks}` : T.timeUnknown;
-    $('[data-qc-parallel]').textContent = !selection.assembly ? T.kitOnly : selection.foundation ? T.parallel : `${T.production}: ${model.stock ? T.stock : T.productionValue}`;
-    $('[data-qc-selection]').textContent = [model.name, T.kit, ...Object.keys(optionInputs).filter((key) => selection[key]).map((key) => key === 'terrace' && includedTerrace ? T.terraceIncluded : T[key])].join(' · ');
-    $('[data-qc-breakdown]').replaceChildren(...result.rows.map((row) => {
+    $('[data-qc-parallel]').textContent = !appliedSelection.assembly ? T.kitOnly : appliedSelection.foundation ? T.parallel : `${T.production}: ${model.stock ? T.stock : T.productionValue}`;
+    $('[data-qc-selection]').textContent = [model.name, T.kit, ...Object.keys(optionInputs).filter(key => appliedSelection[key]).map(key => key === 'terrace' && model.rooms.some(([room])=>room==='terrace') ? T.terraceIncluded : T[key])].join(' · ');
+    $('[data-qc-breakdown]').replaceChildren(...result.rows.map(row => {
       const wrapper = document.createElement('div');
       const dt = document.createElement('dt'); dt.textContent = row.included ? T.terraceIncluded : T[row.id];
       const dd = document.createElement('dd'); dd.textContent = row.included ? T.included : range(row.range);
       wrapper.append(dt, dd); return wrapper;
     }));
-    for (const key of Object.keys(optionInputs)) {
-      const line = estimate(model, { ...selection, [key]: true, assembly: key === 'utilities' ? true : selection.assembly }, data.config, data.assemblyPct).rows.find((row) => row.id === key);
-      $(`[data-qc-rate="${key}"]`).textContent = line?.included ? T.included : line?.range ? `${key === 'assembly' ? '' : '+ '}${range(line.range)}` : T.quoted;
-    }
-    writeConfiguration();
+    writeConfiguration(); updateResultVisibility();
+  }
+  function calculate() {
+    appliedSelection = normalizeSelection(model, selection); selection = { ...appliedSelection };
+    hasCalculated = true; renderResult(); setTab('photo', false, false);
+    if (mobile.matches) $('.qc-options').open = false;
+    $('[data-qc-result]').scrollIntoView({ behavior: 'instant', block: 'start' });
+    $('[data-qc-total]').focus({ preventScroll: true });
+    player.setSelection(appliedSelection, { animate: true });
+    track('calculator_calculate', { options: { ...appliedSelection } });
   }
   function renderModel() {
     modelSelect.value = model.id;
     const image = $('[data-qc-image]');
     image.src = model.image;
     image.alt = model.name;
-    player.configure(model.id, model.assemblyBase, model.backdrop, model, selection);
+    hasCalculated = false; result = undefined; appliedSelection = normalizeSelection(model);
+    constructionPlan = createConstructionPlan(appliedSelection);
+    scale.setStages(constructionPlan.stages.map(stage => ({ ...stage, name: T.stageNames[stage.id] })));
+    player.configure(model.id, model.assemblyBase, model.backdrop, model, appliedSelection);
     $$('[data-qc-plan]').forEach((el) => { el.hidden = el.dataset.qcPlan !== model.id; });
-    render();
+    renderDraft();
   }
   function cancelBuild(resetFrame = true) {
-    clearTimeout(buildTimer); clearTimeout(autoBuildTimer);
+    clearTimeout(buildTimer);
     player.stop(!resetFrame);
     building = false;
     $('.qc-photo').classList.remove('is-building');
@@ -160,8 +186,8 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
     }
     $$('[data-qc-phase]').forEach((phase) => phase.classList.remove('is-active'));
   }
-  function setTab(tab, focus = false) {
-    cancelBuild(); visibleTab = tab;
+  function setTab(tab, focus = false, stop = true) {
+    if (stop && hasCalculated) cancelBuild(false); visibleTab = tab;
     $$('[data-qc-tab]').forEach((button) => {
       const active = button.dataset.qcTab === tab;
       button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1;
@@ -179,7 +205,7 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
     renderModel(); cancelBuild();
     if (!dialog.open) {
       returnFocus = trigger || document.activeElement;
-      $('.qc-options').open = !mobile.matches;
+      $('.qc-options').open = true;
       $('.qc-scroll').scrollTop = 0;
       setTab('photo'); dialog.showModal(); document.body.classList.add('qc-open');
       $('#qc-title').tabIndex = -1; $('#qc-title').focus({ preventScroll: true });
@@ -188,7 +214,6 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
         history.pushState({ ...history.state, houseCalculator: true }, '', url);
       }
       track('calculator_open');
-      autoBuildTimer = setTimeout(() => startBuild(), reduced.matches ? 0 : 450);
     }
   }
   function dismiss() {
@@ -207,13 +232,13 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
   modelSelect.addEventListener('change', () => {
     cancelBuild(); remembered.set(model.id, { ...selection }); model = models.get(modelSelect.value); selection = normalizeSelection(model, remembered.get(model.id)); renderModel();
     const url = new URL(location.href); url.searchParams.set('house', model.id); history.replaceState(history.state, '', url);
-    autoBuildTimer = setTimeout(() => startBuild(), reduced.matches ? 0 : 250);
+    $('.qc-options').open = true; $('.qc-scroll').scrollTop = 0;
     track('calculator_model');
   });
   for (const [key, input] of Object.entries(optionInputs)) {
-    input.addEventListener('change', () => { cancelBuild(false); selection[key] = input.checked; selection = normalizeSelection(model, selection); render({ animate: visibleTab === 'photo' && ['assembly','foundation','roof','treatment'].includes(key) }); track('calculator_option', { option: key, selected: selection[key] }); });
+    input.addEventListener('change', () => { selection[key] = input.checked; renderDraft(); track('calculator_option', { option: key, selected: selection[key] }); });
   }
-  placeSelect.addEventListener('change', () => { cancelBuild(false); selection.location = placeSelect.value; render(); track('calculator_delivery', { region: selection.location }); });
+  placeSelect.addEventListener('change', () => { selection.location = placeSelect.value; renderDraft(); track('calculator_delivery', { region: selection.location }); });
   let scalePress, ignoreScaleChange = false;
   const stageInput = $('[data-qc-stage]');
   stageInput.addEventListener('pointerdown', event => { scalePress = { id: event.pointerId, x: event.clientX, moved: false }; });
@@ -263,14 +288,10 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault(); setTab(event.key === 'Home' ? 'photo' : event.key === 'End' ? 'plan' : visibleTab === 'photo' ? 'plan' : 'photo', true);
   });
-  function startBuild(mode = 'all') {
-    setTab('photo'); building = true;
-    $('[data-qc-build-state]').hidden = false; $('[data-qc-build-state]').textContent = T.motionLoading;
-    $('[data-qc-playback-label]').textContent = T.pause;
-    player.play(mode); track('calculator_build_stages', { mode });
-  }
-  $('[data-qc-replay]').addEventListener('click', () => { clearTimeout(autoBuildTimer); if (visibleTab !== 'photo') setTab('photo'); player.toggle(); track('calculator_playback_toggle'); });
+  $('[data-qc-replay]').addEventListener('click', () => { if (visibleTab !== 'photo') setTab('photo'); player.toggle(); track('calculator_playback_toggle'); });
+  $('[data-qc-calculate]').addEventListener('click', calculate);
   $('[data-qc-enquire]').addEventListener('click', () => {
+    if (!resultIsCurrent()) { calculate(); return; }
     const scroll = $('.qc-scroll').getBoundingClientRect();
     const phone = $('#qc-phone').getBoundingClientRect();
     const place = $('#qc-place').getBoundingClientRect();
@@ -286,17 +307,6 @@ if (dialog && dataNode && typeof dialog.showModal === 'function') {
   const consent = document.createElement('p'); consent.className = 'qc-consent';
   consent.textContent = document.querySelector('.consent')?.textContent || '';
   form.append(consent);
-  function arrangePanels() {
-    const active = document.activeElement;
-    const container = $('.qc-config');
-    const first = mobile.matches ? $('.qc-options') : $('.qc-budget');
-    if (container.firstElementChild !== first) {
-      container.prepend(first);
-      if (dialog.open && dialog.contains(active)) active.focus({ preventScroll: true });
-    }
-  }
-  arrangePanels();
-  mobile.addEventListener('change', arrangePanels);
   renderModel();
   const initialId = new URLSearchParams(location.search).get('house');
   if (models.has(initialId)) show(initialId, null, 'none');

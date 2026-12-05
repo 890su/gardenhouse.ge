@@ -12,10 +12,10 @@ try {
   page.on('pageerror', e => errors.push(e.message));
   const state = () => page.locator('.qc-photo').evaluate(e => ({ ...e.dataset, progress: +document.querySelector('[data-qc-stage]').value }));
   await page.goto('http://127.0.0.1:5173/ru/?house=diogu');
-  await page.waitForFunction(() => document.querySelector('.qc-photo').dataset.playback === 'ended', null, { timeout: 15000 });
-  await page.locator('.qc-options summary').click();
+  await page.locator('[data-qc-option=assembly]').waitFor();
   await page.locator('[data-qc-option=assembly]').check();
   await page.locator('[data-qc-option=roof]').check();
+  await page.locator('[data-qc-enquire]').click();
   await page.waitForFunction(() => document.querySelector('.qc-photo').dataset.playback === 'ended');
   const still = await state(); await page.waitForTimeout(150);
   assert(still.cameraAzimuth === (await state()).cameraAzimuth, 'Reduced motion auto-rotates');

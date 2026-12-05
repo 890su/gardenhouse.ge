@@ -46,3 +46,7 @@ Camera input no longer pauses construction. Reuse construction ticks for slow au
 ## Original plot and incremental options, latest request
 
 Keep the original quiz's sky, grass, trees, daylight materials and individually animated logs/boards for every calculator model; exclude people only from this scene. The quiz remains untouched. World dimensions of the own-model exports remain unchanged. Foundation comes before assembly. Changes of selected services preserve completed work, animate only the difference and reverse removed work; pauses and further changes preserve the exact visible state. Keep immediate stage-track clicks and continuous drag/snap behavior. A deliberate replay remains a full reconstruction.
+
+## Choices before explicit calculation
+
+Desktop options left; preview, amount and live scene right. Mobile options open first; reveal visualization after the calculate action and collapse options. Draft/applied configuration are distinct. Checkbox or delivery edits trigger neither a sum update nor construction. The action commits the estimate/lead payload and transitions from displayed geometry to the selected target, including reverse motion. Stale amount and deadline stay hidden until recalculated; form follows result. No live3D loads before the first calculation. Keep scene tap/orbit and original quiz unchanged.

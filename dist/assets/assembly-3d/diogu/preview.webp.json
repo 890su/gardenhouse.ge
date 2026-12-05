@@ -1,0 +1,12 @@
+{
+  "type": "Real-time 3D scene render",
+  "model": "diogu",
+  "source": "dist/construction-scene.mjs + dist/construction-look.mjs",
+  "camera": {
+    "height": 2.4,
+    "azimuth": 0.61,
+    "fov": 30
+  },
+  "environment": "Original quiz site, no people",
+  "purpose": "Static initial preview; no 3D loading before calculation"
+}

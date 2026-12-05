@@ -245,7 +245,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     selection = { ...options }; plan = createConstructionPlan(selection);
     if (!animate) return;
     interrupt(); transitionState = from; transitionTarget = constructionState(selection, plan, 1);
-    resumePhase = 'transition'; cameraRemaining = 850; playback('playing');
+    resumePhase = 'transition'; cameraRemaining = 850; playback(root ? 'playing' : 'loading');
     return run(async (object, activeToken) => {
       if (!object) return fallback.play();
       construction.applyState(transitionState); await continueTransition(activeToken);
@@ -258,6 +258,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     invalidate();
   }
   async function continueTransition(activeToken) {
+    playback('playing');
     photo.dataset.motion = 'playing'; photo.classList.add('is-building');
     const targetState = transitionTarget;
     for (const key of constructionChanges(transitionState, targetState)) {

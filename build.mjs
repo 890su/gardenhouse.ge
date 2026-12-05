@@ -419,10 +419,10 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}${ogImage ?
 <link rel="preload" href="${asset}firago-heavy.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${asset}firago-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}styles.css">
-${page !== 'property' ? `<link rel="stylesheet" href="${root}calculator.css?v=kit4"><link rel="stylesheet" href="${root}naina-race.css?v=promo1">` : ''}
+${page !== 'property' ? `<link rel="stylesheet" href="${root}calculator.css?v=calculate6"><link rel="stylesheet" href="${root}naina-race.css?v=promo1">` : ''}
 <script>document.documentElement.classList.add("js")</script>
 <script type="module" src="${root}main.js?v=promo1"></script>
-${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script><script type="module" src="${root}calculator.js?v=site5"></script><script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
+${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script><script type="module" src="${root}calculator.js?v=calculate6"></script><script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body class="p-${page}">
