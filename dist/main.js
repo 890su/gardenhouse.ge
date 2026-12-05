@@ -1,30 +1,5 @@
+import { track, attribution, markLeadSent } from './lead-utils.mjs';
 document.documentElement.classList.add('js');
-
-const track = (event, data = {}) => {
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({ event, ...data });
-};
-
-const store = {
-  get(key) { try { return sessionStorage.getItem(key); } catch { return null; } },
-  set(key, value) { try { sessionStorage.setItem(key, value); } catch { /* storage blocked */ } },
-};
-
-// UTM and click ids survive navigation between the three pages
-(() => {
-  const params = new URLSearchParams(location.search);
-  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid']) {
-    if (params.get(key)) store.set(key, params.get(key));
-  }
-})();
-const attribution = () => {
-  const out = {};
-  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid']) {
-    const value = store.get(key);
-    if (value) out[key] = value;
-  }
-  return out;
-};
 
 // Route strip draws once it is on screen
 const routes = document.querySelectorAll('.route');
@@ -183,6 +158,8 @@ for (const form of document.querySelectorAll('[data-form]')) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (button.getAttribute('aria-busy') === 'true') return;
+    form.dispatchEvent(new Event('quote:prepare'));
     let firstBad = null;
     for (const input of form.querySelectorAll('[required]')) {
       const value = input.value.trim();
@@ -202,6 +179,10 @@ for (const form of document.querySelectorAll('[data-form]')) {
       const label = form.querySelector(`label[for="${el.id}"] span`)?.textContent || el.name;
       lines.push(`${label}: ${value}`);
     }
+    if (data.configuration) {
+      try { data.configuration = JSON.parse(data.configuration); } catch { /* retain original value */ }
+      if (data.configurationSummary) lines.unshift(data.configurationSummary);
+    }
     track('quote_submit', { page: data.page, form: data.form, model: data.model || '' });
 
     const endpoint = form.dataset.endpoint;
@@ -215,6 +196,7 @@ for (const form of document.querySelectorAll('[data-form]')) {
         form.reset();
         say(form.dataset.success);
         track('lead', { page: data.page });
+        markLeadSent();
       } catch {
         say(form.dataset.error, 'error');
       } finally {

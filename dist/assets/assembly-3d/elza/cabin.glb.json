@@ -1,0 +1,61 @@
+{
+  "model": "elza",
+  "source": "D:\\aibrain\\04_projects\\GHGE\\models\\cabins\\elza\\renders\\iter_04\\model.blend",
+  "format": "glTF2 GLB",
+  "units": "metres",
+  "up": "Y",
+  "front": "+Z",
+  "stages": [
+    {
+      "name": "Foundation",
+      "vertices": 336,
+      "polygons": 324
+    },
+    {
+      "name": "Floor",
+      "vertices": 1736,
+      "polygons": 1674
+    },
+    {
+      "name": "Wall_Back",
+      "vertices": 1224,
+      "polygons": 1178
+    },
+    {
+      "name": "Wall_Left",
+      "vertices": 1064,
+      "polygons": 1026
+    },
+    {
+      "name": "Wall_Right",
+      "vertices": 1064,
+      "polygons": 1026
+    },
+    {
+      "name": "Wall_Front",
+      "vertices": 3520,
+      "polygons": 3392
+    },
+    {
+      "name": "Joinery",
+      "vertices": 1344,
+      "polygons": 1296
+    },
+    {
+      "name": "Roof_Frame",
+      "vertices": 504,
+      "polygons": 486
+    },
+    {
+      "name": "Roof_Left",
+      "vertices": 1232,
+      "polygons": 1188
+    },
+    {
+      "name": "Roof_Right",
+      "vertices": 1232,
+      "polygons": 1188
+    }
+  ],
+  "geometry": "Same numerically checked Blender meshes; world transforms baked; only web materials/UV adapted."
+}

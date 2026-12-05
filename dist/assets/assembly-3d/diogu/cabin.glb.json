@@ -1,0 +1,61 @@
+{
+  "model": "diogu",
+  "source": "D:\\aibrain\\04_projects\\GHGE\\models\\cabins\\diogu\\renders\\iter_04\\model.blend",
+  "format": "glTF2 GLB",
+  "units": "metres",
+  "up": "Y",
+  "front": "+Z",
+  "stages": [
+    {
+      "name": "Foundation",
+      "vertices": 336,
+      "polygons": 324
+    },
+    {
+      "name": "Floor",
+      "vertices": 2240,
+      "polygons": 2160
+    },
+    {
+      "name": "Wall_Back",
+      "vertices": 1208,
+      "polygons": 1162
+    },
+    {
+      "name": "Wall_Left",
+      "vertices": 1008,
+      "polygons": 972
+    },
+    {
+      "name": "Wall_Right",
+      "vertices": 1512,
+      "polygons": 1458
+    },
+    {
+      "name": "Wall_Front",
+      "vertices": 2664,
+      "polygons": 2566
+    },
+    {
+      "name": "Joinery",
+      "vertices": 1792,
+      "polygons": 1728
+    },
+    {
+      "name": "Roof_Frame",
+      "vertices": 392,
+      "polygons": 378
+    },
+    {
+      "name": "Roof_Left",
+      "vertices": 1064,
+      "polygons": 1026
+    },
+    {
+      "name": "Roof_Right",
+      "vertices": 1064,
+      "polygons": 1026
+    }
+  ],
+  "geometry": "Same numerically checked Blender meshes; world transforms baked; only web materials/UV adapted."
+}

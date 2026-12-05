@@ -1,0 +1,1 @@
+{"package":"three","version":"0.187.0","source":"https://www.npmjs.com/package/three/v/0.187.0","upstream":"https://github.com/mrdoob/three.js","download":"https://unpkg.com/three@0.187.0/","license":"MIT","licenseFile":"LICENSE","files":["three.module.js","three.core.js","controls/OrbitControls.js","loaders/GLTFLoader.js","utils/BufferGeometryUtils.js","utils/SkeletonUtils.js"]}

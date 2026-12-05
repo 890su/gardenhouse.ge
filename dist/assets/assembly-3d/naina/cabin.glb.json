@@ -1,0 +1,61 @@
+{
+  "model": "naina",
+  "source": "D:\\aibrain\\04_projects\\GHGE\\models\\cabins\\naina\\renders\\iter_04\\model.blend",
+  "format": "glTF2 GLB",
+  "units": "metres",
+  "up": "Y",
+  "front": "+Z",
+  "stages": [
+    {
+      "name": "Foundation",
+      "vertices": 336,
+      "polygons": 324
+    },
+    {
+      "name": "Floor",
+      "vertices": 2240,
+      "polygons": 2160
+    },
+    {
+      "name": "Wall_Back",
+      "vertices": 1432,
+      "polygons": 1378
+    },
+    {
+      "name": "Wall_Left",
+      "vertices": 1512,
+      "polygons": 1458
+    },
+    {
+      "name": "Wall_Right",
+      "vertices": 1232,
+      "polygons": 1188
+    },
+    {
+      "name": "Wall_Front",
+      "vertices": 2664,
+      "polygons": 2566
+    },
+    {
+      "name": "Joinery",
+      "vertices": 3136,
+      "polygons": 3024
+    },
+    {
+      "name": "Roof_Frame",
+      "vertices": 392,
+      "polygons": 378
+    },
+    {
+      "name": "Roof_Left",
+      "vertices": 1232,
+      "polygons": 1188
+    },
+    {
+      "name": "Roof_Right",
+      "vertices": 1232,
+      "polygons": 1188
+    }
+  ],
+  "geometry": "Same numerically checked Blender meshes; world transforms baked; only web materials/UV adapted."
+}

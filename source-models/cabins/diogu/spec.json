@@ -1,0 +1,22 @@
+{
+  "name": "Diogu 5x4 - catalogue reconstruction",
+  "units": "m",
+  "collection": "Cabin",
+  "ground": true,
+  "contact_tolerance": 0.008,
+  "overall": {"dims": [5.5, 4.5, 2.91], "tol": 0.08},
+  "parts": {
+    "Foundation": {"attached_to": ["Floor"]},
+    "Floor": {"attached_to": ["Wall_Front", "Wall_Right", "Wall_Back", "Wall_Left"]},
+    "Wall_Front": {"dims": [5.0, 0.044, 2.6], "tol": 0.035},
+    "Wall_Back": {"dims": [5.0, 0.044, 2.6], "tol": 0.035},
+    "Wall_Left": {"dims": [0.044, 4.0, 2.0], "tol": 0.025},
+    "Wall_Right": {"dims": [0.044, 4.0, 2.0], "tol": 0.025},
+    "Joinery": {"attached_to": ["Wall_Front", "Wall_Right"]},
+    "Roof_Frame": {"attached_to": ["Wall_Front", "Wall_Back"]},
+    "Roof_Left": {}, "Roof_Right": {}
+  },
+  "expect_embedded": [["*", "*"]],
+  "source": "Borisov DOK catalogue 2025, pp36-37, standard opening sizes p3",
+  "notes": "Wall and ridge heights are relative to finished floor. Site base adds 0.24m. Roof overhang and construction sub-detail reconstructed from catalogue views, not fabrication drawings."
+}

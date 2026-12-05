@@ -1,6 +1,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { copy } from './copy.mjs';
-import { site, models, naina66, catalogUrl } from './site.config.mjs';
+import { site, models, naina66, catalogUrl, calculator } from './site.config.mjs';
+import { calculatorDialog } from './calculator-view.mjs';
+import { raceDialog, promoBanner, raceCopy } from './race-view.mjs';
 
 const dist = new URL('./dist/', import.meta.url);
 const pages = { garden: 'index.html', business: 'hospitality.html', property: 'property.html' };
@@ -119,7 +121,7 @@ function specList(m, c, lang, { withPrice = true } = {}) {
 function header(c, lang, page) {
   const home = page === 'garden' ? '' : pageHref(lang, lang, 'garden');
   const nav = [[`${home}#models`, c.nav.models], [`${home}#price`, c.nav.price], [`${home}#delivery`, c.nav.delivery], [pageHref(lang, lang, 'business'), c.nav.business, page === 'business'], [pageHref(lang, lang, 'property'), c.nav.property, page === 'property']];
-  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('') + (page !== 'property' ? `<a href="#naina-promo" data-promo-open="menu" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : '');
   const wa = contactHref('whatsapp');
   return `<header class="top"><div class="wrap top-in">
     <a class="brand" href="${pageHref(lang, lang, 'garden')}">${logomark}<span>${c.brand}</span></a>
@@ -192,8 +194,7 @@ function formShell(c, lang, page, kind, fields) {
     <input type="hidden" name="intent" value="">
     <div class="fields">${fields}</div>
     <button class="btn" type="submit"><span>${kind === 'quick' ? c[page].heroCta : F.submit}</span>${icon.arrow}</button>
-    ${kind === 'full' ? `<p class="consent">${F.consent}</p>` : ''}
-    <p class="status" role="status" aria-live="polite" data-status></p>
+    ${kind === 'full' ? `<p class="consent">${F.consent}</p>\n    ` : ''}<p class="status" role="status" aria-live="polite" data-status></p>
   </form>`;
 }
 
@@ -254,7 +255,7 @@ function gardenPage(c, lang, asset) {
         <header><h3 id="name-${m.id}">${M.name}</h3><p class="use">${M.use}</p></header>
         <p>${M.text}</p>
         ${specList(m, c, lang)}
-        <div class="model-act"><a class="btn" href="#price" data-pick-model="${m.id}" data-event="view_price_scope">${t.models.cta}${icon.arrow}</a></div>
+        <div class="model-act"><a class="btn" href="#price" data-quote-model="${m.id}" aria-haspopup="dialog" aria-controls="house-calculator">${t.models.cta}</a>${m.id === 'naina' ? `<a class="promo-card-link" href="#naina-promo" data-promo-open="card" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : ''}</div>
       </div>
       <figure class="model-plan">${plan(m, c, lang)}<figcaption>${c.schematic} · <a href="${catalogUrl}#page=${m.page}" target="_blank" rel="noopener">${c.source} ${m.page}</a></figcaption></figure>
     </article>`;
@@ -342,7 +343,7 @@ function businessPage(c, lang, asset) {
   ].join('');
   const heroBlock = hero(c, lang, 'business', asset, 'naina', `${c.models.naina.name} · ${c.render}`, `<b>${c.models.naina.name}</b><span>${f(5)} × ${f(5)} ${c.units.m} · ${f(22)} ${c.units.m2}</span><span>${c.render}</span>`, quick);
   const spot = `<section class="spot section" aria-labelledby="spot-title"><div class="wrap spot-grid">
-    <div><h2 id="spot-title">${t.spot.h2}</h2><p>${t.spot.text}</p>${specList(naina, c, lang)}</div>
+    <div><h2 id="spot-title">${t.spot.h2}</h2><p>${t.spot.text}</p>${specList(naina, c, lang)}<p class="model-act"><a class="btn" href="#request" data-quote-model="naina" aria-haspopup="dialog" aria-controls="house-calculator">${c.garden.models.cta}</a></p></div>
     <figure class="model-plan big">${plan(naina, c, lang)}<figcaption>${c.schematic} · <a href="${catalogUrl}#page=${naina.page}" target="_blank" rel="noopener">${c.source} ${naina.page}</a></figcaption></figure>
   </div></section>`;
   const batch = `<section class="route-band dark section" aria-labelledby="batch-title"><div class="wrap"><div class="head"><h2 id="batch-title">${t.batch.h2}</h2><p>${t.batch.lead}</p></div>${routeStrip(t.batch.steps, { cls: 'route-3' })}</div></section>`;
@@ -418,8 +419,10 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}${ogImage ?
 <link rel="preload" href="${asset}firago-heavy.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${asset}firago-regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${root}styles.css">
+${page !== 'property' ? `<link rel="stylesheet" href="${root}calculator.css?v=kit4"><link rel="stylesheet" href="${root}naina-race.css?v=promo1">` : ''}
 <script>document.documentElement.classList.add("js")</script>
-<script defer src="${root}main.js"></script>
+<script type="module" src="${root}main.js?v=promo1"></script>
+${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script><script type="module" src="${root}calculator.js?v=kit4"></script><script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body class="p-${page}">
@@ -429,6 +432,8 @@ ${header(c, lang, page)}
 ${body}
 </main>
 ${footer(c, lang, page)}
+${page !== 'property' ? calculatorDialog({ c, lang, page, asset, models, calculator, site, plan, picture, formShell, field, input }) : ''}
+${page !== 'property' ? raceDialog({ lang, root, site }) + promoBanner({ lang, root, site }) : ''}
 </body>
 </html>
 `;

@@ -3,3 +3,18 @@ node_modules/
 .wrangler/
 .DS_Store
 Thumbs.db
+
+# Local tooling, screenshots and review scratch output
+.openai/
+art/
+_review/
+.impeccable/*.png
+.impeccable/review/
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+# Blender render output is reproducible from source-models
+source-models/**/renders/
+source-models/**/*.blend*

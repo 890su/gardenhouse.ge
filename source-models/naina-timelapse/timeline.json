@@ -1,0 +1,89 @@
+{
+  "model": "Naina 5x5",
+  "fps": 30,
+  "frames": 835,
+  "build_end": 735,
+  "stages": [
+    {
+      "stage": "foundation",
+      "start": 20,
+      "end": 65,
+      "day": 1,
+      "parts": 12,
+      "in_kit": false
+    },
+    {
+      "stage": "frame",
+      "start": 65,
+      "end": 120,
+      "day": 1,
+      "parts": 12,
+      "in_kit": true
+    },
+    {
+      "stage": "floor",
+      "start": 120,
+      "end": 175,
+      "day": 1,
+      "parts": 39,
+      "in_kit": true
+    },
+    {
+      "stage": "walls",
+      "start": 175,
+      "end": 435,
+      "day": 2,
+      "parts": 139,
+      "in_kit": true
+    },
+    {
+      "stage": "gables",
+      "start": 435,
+      "end": 480,
+      "day": 3,
+      "parts": 10,
+      "in_kit": true
+    },
+    {
+      "stage": "purlins",
+      "start": 480,
+      "end": 510,
+      "day": 3,
+      "parts": 5,
+      "in_kit": true
+    },
+    {
+      "stage": "roof_boards",
+      "start": 510,
+      "end": 585,
+      "day": 3,
+      "parts": 96,
+      "in_kit": true
+    },
+    {
+      "stage": "joinery",
+      "start": 585,
+      "end": 635,
+      "day": 4,
+      "parts": 5,
+      "in_kit": true
+    },
+    {
+      "stage": "roofing",
+      "start": 635,
+      "end": 705,
+      "day": 4,
+      "parts": 11,
+      "in_kit": false
+    },
+    {
+      "stage": "steps",
+      "start": 705,
+      "end": 735,
+      "day": 4,
+      "parts": 9,
+      "in_kit": false
+    }
+  ],
+  "parts_total": 338
+}

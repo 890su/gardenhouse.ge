@@ -1,0 +1,6 @@
+{
+  "type": "Procedural pine material texture",
+  "author": "GHGE model generator",
+  "source": "models/cabins/shared/export_web.py",
+  "method": "Tileable analytic wood grain for real-time glTF material; no catalogue photo sampled."
+}

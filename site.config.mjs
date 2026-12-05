@@ -18,6 +18,10 @@ export const site = {
   // Оба пустые — демо-режим: заявка нигде не сохраняется.
   formEndpoint: '',
 
+  // Campaign terms must be confirmed before a real discount/code is advertised.
+  // delayMs counts foreground viewing time. Exit/scroll popups are intentionally off.
+  promo: { code: '', discount: '', forAll: false, delayMs: 30000, revision: 'banner-30s-v2', exitIntent: false },
+
   // Цены. Публикуем только подтверждённое.
   priceFrom: 12000, // GEL, домокомплект при самовывозе
   assemblyPct: [15, 20], // сборка на готовом фундаменте с финишной кровлей, % от цены комплекта
@@ -39,3 +43,23 @@ export const models = [
 export const naina66 = { id: 'naina66', w: 6, d: 6, wall: 44, rooms: [['room', 28.6], ['bath', 3.3]], page: 74 };
 
 export const catalogUrl = 'https://borisovdok.by/storage/docs/June2025/ZJ2F9cX56oCyrsxGApw1.pdf';
+
+// Изолированные демонстрационные тарифы конфигуратора. Не являются ценами каталога.
+// После утверждения прайса: demo=false, заполнить models[].price и confirmedRates.
+export const calculator = {
+  demo: true,
+  demoKitPrices: { elza: 12000, diogu: 18000, naina: 28000 },
+  demoRates: {
+    foundation: [1800, 3500], roof: [1400, 2400], treatment: [800, 1400],
+    terrace: [2200, 3600], insulationPerM2: [150, 240], utilities: [6500, 9500],
+    delivery: { batumi: [900, 1600], tbilisi: [1700, 2800] },
+  },
+  confirmedRates: {},
+  // Полный срок — демонстрационный. Подтверждён только срок изготовления 1,5–2 мес.
+  demoDays: {
+    production: [45, 60], stock: [0, 3], foundation: [4, 9], assembly: [2, 5],
+    roof: [1, 2], treatment: [2, 4], terrace: [1, 3], insulation: [3, 6], utilities: [4, 8],
+    delivery: { batumi: [10, 18], tbilisi: [12, 21] },
+    localDelivery: { batumi: [1, 3], tbilisi: [2, 5] },
+  },
+};
