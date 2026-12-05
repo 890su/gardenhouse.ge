@@ -49,7 +49,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
   }
   // Photo plate of the empty plot fades in behind the finished house: the 3D sky, ground and trees
   // fade out over it. Any camera input sets the value back to 0 (plain 3D site).
-  let skyDome = null, siteMaterials = null;
+  let skyDome = null, siteMaterials = null, shadowCatcher = null;
   function siteMix(value = 0) {
     backgroundMix = value; backdrop.style.opacity = String(value);
     if (scene && THREE) {
@@ -69,6 +69,15 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
         });
       }
       for (const m of siteMaterials || []) { m.opacity = 1 - value; m.depthWrite = value < .5; }
+      // The house keeps its shadow on the photo: a shadow-only plane at ground level.
+      if (value > 0 && root && !shadowCatcher) {
+        let groundY = 0; const box = new THREE.Box3();
+        root.traverse((object) => { if (object.isMesh && /^(Ground|Gravel_pad)/.test(object.name)) { box.setFromObject(object); groundY = Math.max(groundY, box.max.y); } });
+        shadowCatcher = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.ShadowMaterial({ opacity: 0, transparent: true, depthWrite: false }));
+        shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.position.y = groundY + .004; shadowCatcher.receiveShadow = true; shadowCatcher.renderOrder = 1;
+        scene.add(shadowCatcher);
+      }
+      if (shadowCatcher) { shadowCatcher.material.opacity = .7 * value; shadowCatcher.visible = value > 0; }
     }
     photo.dataset.view = value > .99 ? 'site' : 'studio'; invalidate();
   }
@@ -262,7 +271,7 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
     modelInfo = { ...info, id: modelId }; selection = { ...options }; plan = createConstructionPlan(selection);
     currentProgress = 1; resumePhase = 'build'; cameraRemaining = 850; gesture = null; fallbackMode = false;
     cameraRevision += 1; lastCameraInput = -Infinity;
-    siteMaterials = null; base = sourceBase; canvas.hidden = true; photo.classList.remove('has-orbit'); backdrop.style.backgroundImage = `url(${JSON.stringify(backgroundUrl)})`;
+    siteMaterials = null; if (shadowCatcher) { scene?.remove(shadowCatcher); shadowCatcher.geometry.dispose(); shadowCatcher.material.dispose(); shadowCatcher = null; } base = sourceBase; canvas.hidden = true; photo.classList.remove('has-orbit'); backdrop.style.backgroundImage = `url(${JSON.stringify(backgroundUrl)})`;
     siteMix(0); photo.dataset.assemblyModel = modelId; photo.dataset.motion = 'idle';
     playback('idle');
   }

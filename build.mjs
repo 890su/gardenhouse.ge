@@ -469,7 +469,7 @@ ${page !== 'property' ? `<link rel="stylesheet" href="${root}calculator.css?v=ca
 <script>document.documentElement.classList.add("js")</script>
 <script type="module" src="${root}main.js?v=court1"></script>
 ${page !== 'property' ? `<script type="module" src="${root}quiz.js?v=court2"></script>` : ''}
-${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script><script type="module" src="${root}calculator.js?v=backdrop8"></script><script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
+${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script><script type="module" src="${root}calculator.js?v=shadow10"></script><script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body class="p-${page} l-${lang}">
