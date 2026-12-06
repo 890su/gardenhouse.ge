@@ -134,6 +134,7 @@ export const calculatorPageCopy = {
     options: 'Комплектация', optionsCount: 'Выбрано опций: {n}', apply: 'Рассчитать стоимость',
     composition: 'Состав', getQuote: 'Получить смету', quoteTitle: 'Смета на ваш дом', quoteLead: 'Пришлём расчёт по вашему участку и адресу доставки. Выбранная комплектация уже в заявке.',
     email: 'Эл. почта', note: 'Примечание', noteHint: 'Участок, сроки, вопросы', optional: 'необязательно', send: 'Отправить заявку',
+    address: 'Адрес доставки', addressHint: 'Город, село или улица',
     tools: { cutaway: 'Снять крышу', exterior: 'Вернуть крышу', home: 'Вид на участке', play: 'Собрать заново' },
   },
   en: {
@@ -147,6 +148,7 @@ export const calculatorPageCopy = {
     options: 'Specification', optionsCount: 'Options selected: {n}', apply: 'Calculate cost',
     composition: 'What’s included', getQuote: 'Get a quote', quoteTitle: 'A quote for your cabin', quoteLead: 'We will price it for your plot and delivery address. Your chosen specification is already attached.',
     email: 'Email', note: 'Note', noteHint: 'Plot, timing, questions', optional: 'optional', send: 'Send request',
+    address: 'Delivery address', addressHint: 'Town, village or street',
     tools: { cutaway: 'Remove roof', exterior: 'Restore roof', home: 'Plot view', play: 'Build again' },
   },
   ka: {
@@ -160,6 +162,7 @@ export const calculatorPageCopy = {
     options: 'კომპლექტაცია', optionsCount: 'არჩეული ოფციები: {n}', apply: 'ღირებულების გამოთვლა',
     composition: 'შემადგენლობა', getQuote: 'ხარჯთაღრიცხვის მიღება', quoteTitle: 'თქვენი სახლის ხარჯთაღრიცხვა', quoteLead: 'გამოვთვლით თქვენი ნაკვეთისა და მიწოდების მისამართის მიხედვით. არჩეული კომპლექტაცია უკვე დართულია.',
     email: 'ელფოსტა', note: 'შენიშვნა', noteHint: 'ნაკვეთი, ვადები, კითხვები', optional: 'არასავალდებულო', send: 'განაცხადის გაგზავნა',
+    address: 'მიწოდების მისამართი', addressHint: 'ქალაქი, სოფელი ან ქუჩა',
     tools: { cutaway: 'სახურავის მოხსნა', exterior: 'სახურავის დაბრუნება', home: 'ხედი ნაკვეთზე', play: 'თავიდან აწყობა' },
   },
 };

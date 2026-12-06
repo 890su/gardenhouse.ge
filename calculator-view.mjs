@@ -57,7 +57,7 @@ export function calculatorPage({ c, lang, asset, models, calculator, site, catal
       <div class="cp-options-list">
         <p class="qc-kit-note">${icons.check}<span>${T.kitNote}</span></p>
         ${rows}
-        <div class="qc-delivery"><label for="qc-location">${T.place}</label><select id="qc-location" data-qc-location>${Object.entries(T.places).map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select></div>
+        <div class="qc-delivery"><label for="qc-location">${T.place}</label><select id="qc-location" data-qc-location>${Object.entries(T.places).map(([v, name]) => `<option value="${v}">${name}</option>`).join('')}</select><div class="cp-address" data-cp-address-wrap hidden><label for="cp-address">${P.address}</label><input id="cp-address" data-cp-address type="text" placeholder="${esc(P.addressHint)}" autocomplete="street-address" maxlength="200"></div></div>
       </div>
       <div class="cp-options-foot"><button type="button" class="btn cp-apply" data-cp-apply>${P.apply}</button></div>
     </aside>
@@ -84,15 +84,13 @@ export function calculatorPage({ c, lang, asset, models, calculator, site, catal
     </div>
   </section>
   <div class="cp-info">
-    <section class="cp-summary" aria-labelledby="cp-summary-title">
-      <h2 id="cp-summary-title" class="cp-label">${P.composition}</h2>
+    <section class="cp-summary" aria-label="${esc(P.composition)}">
       <ul class="cp-lines" data-cp-lines></ul>
       <p class="cp-time"><span>${T.time}</span><b data-qc-time></b></p>
     </section>
     <section class="cp-price" aria-labelledby="cp-total-label">
       <p class="cp-label" id="cp-total-label" data-qc-total-label>${T.total}</p>
       <p class="cp-total" data-cp-total aria-live="polite" aria-atomic="true"></p>
-      <small class="cp-note" data-qc-budget-note>${T.demoNote}</small>
       <button type="button" class="btn cp-quote-btn" data-cp-quote-open aria-haspopup="dialog" aria-controls="cp-quote">${P.getQuote}</button>
     </section>
   </div>

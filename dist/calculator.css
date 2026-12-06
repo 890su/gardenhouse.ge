@@ -68,7 +68,7 @@ html.cp-lock,html.cp-lock body{overflow:hidden}
 /* composition + price */
 .cp-info{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 .cp-summary{flex:1;min-height:84px;display:flex;flex-direction:column;padding:12px 14px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--sheet)}
-.cp-lines{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;list-style:none;margin:6px -4px 0;padding:0 4px;scrollbar-width:thin;mask-image:linear-gradient(#000 calc(100% - 14px),transparent)}
+.cp-lines{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;list-style:none;margin:0 -4px;padding:0 4px;scrollbar-width:thin;mask-image:linear-gradient(#000 calc(100% - 14px),transparent)}
 .cp-lines li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:.88rem}
 .cp-lines li:last-child{border-bottom:0}
 .cp-lines span{min-width:0;color:var(--ink-2)}
@@ -115,6 +115,9 @@ html.cp-lock,html.cp-lock body{overflow:hidden}
 .qc-option:has(input:disabled){cursor:default}.qc-option:has(input:disabled:not(:checked)){opacity:.55}
 .qc-delivery{display:grid;gap:8px;padding:12px 0 16px;border-top:1px solid var(--line)}
 .qc-delivery label{font-size:.86rem;font-weight:700}
+.cp-address{display:grid;gap:8px;margin-top:6px;animation:cp-up .3s var(--ease)}
+.cp-address input{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:var(--radius-s);background:#fff;font:inherit;font-size:.95rem}
+.cp-address input:focus{outline:none;border-color:var(--route);box-shadow:0 0 0 3px rgb(164 71 42/.15)}
 .p-calculator select{appearance:none;width:100%;min-height:48px;padding:8px 38px 8px 14px;border:1.5px solid var(--line);border-radius:var(--radius-s);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2329251e' stroke-width='1.6'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") right 14px center/12px 8px no-repeat;font-size:.95rem}
 
 /* layered dialogs: catalogue and quote */

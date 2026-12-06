@@ -154,6 +154,9 @@ if (root && dataNode) {
     $('[data-qc-note=terrace]').textContent = terrace ? T.included : T.terraceNote;
     $('[data-qc-note=utilities]').textContent = draft.assembly ? T.utilitiesNote : T.utilitiesDisabled;
     el.location.value = draft.location;
+    const other = draft.location === 'other';
+    $('[data-cp-address-wrap]').hidden = !other;
+    $('[data-cp-address]').value = draft.address || '';
     $('[data-cp-count]').textContent = fill(P.optionsCount, { n: OPTIONS.filter((k) => draft[k]).length });
     for (const key of OPTIONS) {
       const line = estimate(model, { ...draft, [key]: true, assembly: ['assembly', 'utilities'].includes(key) ? true : draft.assembly }, data.config, data.assemblyPct).rows.find((r) => r.id === key);
@@ -182,7 +185,8 @@ if (root && dataNode) {
   }
   function apply() {
     const next = normalizeSelection(model, draft);
-    const changed = JSON.stringify(next) !== JSON.stringify(applied);
+    const strip = ({ address, ...rest }) => rest;
+    const changed = JSON.stringify(strip(next)) !== JSON.stringify(strip(applied));
     applied = next; draft = { ...next };
     setStages(); renderResult(true);
     if (!built) { built = true; player.setSelection(applied); player.play(); }
@@ -196,11 +200,10 @@ if (root && dataNode) {
     result = estimate(model, applied, data.config, data.assemblyPct);
     $('[data-cp-count-badge]').textContent = OPTIONS.filter((k) => applied[k]).length;
     $('[data-qc-total-label]').textContent = !result.complete ? T.subtotal : result.demo ? T.total : T.realTotal;
-    $('[data-qc-budget-note]').textContent = [result.demo ? T.demoNote : '', !result.complete ? T.unknown : ''].filter(Boolean).join(' ');
     $('[data-qc-time]').textContent = result.days ? `${Math.ceil(result.days[0] / 7)}–${Math.ceil(result.days[1] / 7)} ${T.weeks}` : T.timeUnknown;
     el.lines.replaceChildren(...result.rows.map((row) => {
       const li = document.createElement('li');
-      const name = document.createElement('span'); name.textContent = row.included ? T.terraceIncluded : row.id === 'delivery' ? `${T.delivery} · ${T.places[applied.location]}` : T[row.id];
+      const name = document.createElement('span'); name.textContent = row.included ? T.terraceIncluded : row.id === 'delivery' ? `${T.delivery} · ${applied.location === 'other' && applied.address ? applied.address : T.places[applied.location]}` : T[row.id];
       const val = document.createElement('b'); val.textContent = row.included ? T.included : money(row.range);
       li.append(name, val); return li;
     }));
@@ -210,7 +213,7 @@ if (root && dataNode) {
   function writeConfiguration() {
     if (!result || !el.form) return;
     const config = { model: model.id, options: { ...applied }, currency: 'GEL', demonstration: result.demo, estimate: { low: result.low, high: result.high, complete: result.complete }, days: result.days, lines: result.rows.map((r) => ({ id: r.id, low: r.range?.[0] ?? null, high: r.range?.[1] ?? null, included: r.included })) };
-    const summary = `${model.name}, ${dim.format(model.area)} ${m2}; ${money([result.low, result.high])}; ${result.rows.map((r) => `${r.included ? T.terraceIncluded : T[r.id]}: ${r.included ? T.included : money(r.range)}`).join('; ')}`;
+    const summary = `${model.name}, ${dim.format(model.area)} ${m2}; ${money([result.low, result.high])}; ${T.delivery}: ${T.places[applied.location]}${applied.location === 'other' && applied.address ? ` (${applied.address})` : ''}; ${result.rows.map((r) => `${r.included ? T.terraceIncluded : T[r.id]}: ${r.included ? T.included : money(r.range)}`).join('; ')}`;
     const f = el.form.elements;
     f.namedItem('model').value = model.id; f.namedItem('intent').value = T.quoteIntent;
     f.namedItem('configuration').value = JSON.stringify(config); f.namedItem('configurationSummary').value = summary;
@@ -325,7 +328,11 @@ if (root && dataNode) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && optionsOpen && !document.querySelector('dialog[open]')) { e.preventDefault(); done(); } });
   drawerMode.addEventListener('change', () => { if (!drawerMode.matches && optionsOpen) closeOptions({ focus: false }); });
   for (const [key, input] of Object.entries(inputs)) input.addEventListener('change', () => { draft[key] = input.checked; renderDraft(); track('calculator_option', { option: key, selected: input.checked }); });
-  el.location.addEventListener('change', () => { draft.location = el.location.value; renderDraft(); });
+  el.location.addEventListener('change', () => {
+    draft.location = el.location.value; renderDraft();
+    if (draft.location === 'other') requestAnimationFrame(() => { const a = $('[data-cp-address]'); a.focus({ preventScroll: true }); a.scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'auto' : 'smooth' }); });
+  });
+  $('[data-cp-address]').addEventListener('input', (e) => { draft.address = e.target.value.trim(); });
   $('[data-cp-quote-open]').addEventListener('click', openQuote);
   $('[data-cp-replay]').addEventListener('click', () => { built = true; player.setSelection(applied); player.play(); track('calculator_replay'); });
   $('[data-qc-home]').addEventListener('click', () => { player.stop(); player.home(); });
