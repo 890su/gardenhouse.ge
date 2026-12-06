@@ -44,7 +44,8 @@ html.cp-lock,html.cp-lock body{overflow:hidden}
 .cp-icon-btn:disabled{opacity:.45;cursor:default}
 
 /* stage scale (shared with the stage-scale module) */
-.qc-stage-controls{display:grid;gap:2px;padding-top:4px}
+.qc-stage-controls{display:grid;gap:2px;padding:0 0 6px}
+.cp-screen{position:relative}
 .qc-stage-heading{display:none;justify-content:space-between;gap:12px;font-size:.82rem}
 .qc-stage-heading label{font-weight:700}
 .qc-stage-heading output{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -191,6 +192,7 @@ html.cp-lock,html.cp-lock body{overflow:hidden}
 @media (max-width:699px){
   .cp{min-height:540px}
   .cp-stage{flex:1;display:flex;flex-direction:column}
+  .cp-screen{flex:1;min-height:180px;display:flex;flex-direction:column}
   .cp-stage .qc-photo{flex:1;min-height:180px;aspect-ratio:auto;max-height:none}
   .cp-info{flex:none}
   .cp-summary{flex:none;min-height:0;padding:10px 14px}
@@ -215,6 +217,7 @@ html.cp-lock,html.cp-lock body{overflow:hidden}
   .cp{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"side side" "stage info";gap:14px;padding:14px 20px 18px}
   .cp-side{grid-area:side}
   .cp-stage{grid-area:stage;display:flex;flex-direction:column}
+  .cp-screen{flex:1;min-height:0;display:flex;flex-direction:column}
   .cp-stage .qc-photo{flex:1;min-height:0;aspect-ratio:auto;max-height:none}
   .cp-info{grid-area:info}
 }
@@ -229,9 +232,10 @@ html.cp-lock,html.cp-lock body{overflow:hidden}
   .cp-options-foot{padding:14px 18px}
   .cp-scrim,.cp-opt-btn{display:none}
   .cp-stage{display:flex;flex-direction:column}
+  .cp-screen{flex:1;min-height:0;display:flex;flex-direction:column}
   .cp-stage .qc-photo{flex:1;min-height:0;aspect-ratio:auto;max-height:none}
   .cp-tools{top:14px;right:14px}
-  .qc-stage-controls{padding-top:8px}
+  .qc-stage-controls{padding:0 0 10px}
   .qc-stage-heading{display:flex}
   .cp-note{-webkit-line-clamp:3}
   .cp-price{padding:18px 20px 20px}

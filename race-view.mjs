@@ -1,4 +1,5 @@
 const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const arrow = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const cross = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
 export const raceCopy = {
   ru: {
@@ -39,19 +40,20 @@ export function raceDialog({lang, root = '', site}) {
   return `<dialog id="naina-promo" class="nr" aria-labelledby="nr-title">
   <div class="nr-shell"><header class="nr-header"><h2 id="nr-title">${c.title}</h2><button class="nr-close" type="button" data-nr-close aria-label="${c.close}">${cross}</button></header>
   <div class="nr-scroll"><div class="nr-app" data-nr-state="idle">
+    <div class="nr-map" data-nr-map><div class="nr-road" data-nr-road role="slider" tabindex="-1" aria-label="${c.stageLabel}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><div class="nr-driven" data-nr-driven></div><div class="nr-car" data-nr-car></div></div></div>
+    <div class="nr-belt" data-nr-belt aria-hidden="true"></div>
     <div class="nr-film" data-nr-film><video data-nr-video poster="${data.base}poster.jpg" muted playsinline preload="none" disablepictureinpicture disableremoteplayback aria-label="${c.model}"></video>
       <div class="nr-start"><p>${c.startNote}</p><button class="nr-primary nr-go" type="button" data-nr-go>${c.start}</button></div>
       <div class="nr-hud"><span data-nr-built></span><span data-nr-timer></span></div>
       <canvas class="nr-gl" data-nr-canvas tabindex="-1" role="img" aria-label="${c.model}"></canvas><div class="nr-verdict" data-nr-verdict role="status" hidden></div>
       <div class="nr-video-error" data-nr-video-error hidden><p>${c.videoError}</p><button type="button" class="nr-primary" data-nr-retry>${c.retry}</button></div>
     </div>
-    <div class="nr-map" data-nr-map><div class="nr-road" data-nr-road role="slider" tabindex="-1" aria-label="${c.stageLabel}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><div class="nr-driven" data-nr-driven></div><div class="nr-car" data-nr-car></div></div></div>
-    <div class="nr-belt" data-nr-belt aria-hidden="true"></div><p class="nr-hint" data-nr-hint role="status" hidden></p>
+    <p class="nr-hint" data-nr-hint role="status" hidden></p>
     <form class="nr-quiz" data-nr-form novalidate><div class="nr-qhead"><span class="nr-qdots" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-nr-count>${c.count.replace('{n}',4)}</span><button type="button" class="nr-prev" data-nr-prev hidden>${c.back}</button></div>
       <section class="nr-step" data-nr-step="0"><span class="nr-q" id="nr-goalq">${c.goal}</span><div class="nr-goals" role="radiogroup" aria-labelledby="nr-goalq">${c.goals.map((g,i)=>`<label class="nr-choice"><input type="radio" name="goal" value="${['personal','rental','hospitality','resale','investment'][i]}"><span>${g}</span></label>`).join('')}</div></section>
-      <section class="nr-step" data-nr-step="1" hidden><label for="nr-place" class="nr-q">${c.place}</label><div class="nr-row"><input id="nr-place" name="place" type="text" autocomplete="address-level2" placeholder="${c.village}" aria-describedby="nr-error" required><button type="button" class="nr-primary" data-nr-next>${c.next}</button></div></section>
+      <section class="nr-step" data-nr-step="1" hidden><label for="nr-place" class="nr-q">${c.place}</label><div class="nr-row"><input id="nr-place" name="place" type="text" autocomplete="address-level2" placeholder="${c.village}" enterkeyhint="next" aria-describedby="nr-error" required><button type="button" class="nr-next" data-nr-next aria-label="${c.next}" title="${c.next}">${arrow}</button></div></section>
       <section class="nr-step" data-nr-step="2" hidden><span class="nr-q" id="nr-priorityq">${c.priority}</span><div class="nr-priorities" role="radiogroup" aria-labelledby="nr-priorityq">${c.priorities.map((p,i)=>`<label class="nr-choice"><input type="radio" name="priority" value="${['speed','budget','quality'][i]}"><span>${p}</span></label>`).join('')}</div></section>
-      <section class="nr-step" data-nr-step="3" hidden><h3 class="nr-q">${c.contact}</h3><div class="nr-contact"><label for="nr-phone">${c.phone}</label><input id="nr-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="nr-error" required><label for="nr-name">${c.name} <small>${c.optional}</small></label><input id="nr-name" name="name" type="text" autocomplete="name"><button type="submit" class="nr-primary" data-nr-submit>${c.send}</button></div></section>
+      <section class="nr-step" data-nr-step="3" hidden><h3 class="nr-q">${c.contact}</h3><div class="nr-contact"><label for="nr-phone">${c.phone}</label><input id="nr-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="send" aria-describedby="nr-error" required><label for="nr-name">${c.name} <small>${c.optional}</small></label><input id="nr-name" name="name" type="text" autocomplete="name" enterkeyhint="send"><button type="submit" class="nr-primary" data-nr-submit>${c.send}</button></div></section>
       <section class="nr-step" data-nr-step="4" hidden tabindex="-1"><h3 data-nr-thanks></h3><p data-nr-thanks-text></p><p data-nr-code hidden></p><button class="nr-secondary" type="button" data-nr-copy hidden>${c.copy}</button><a class="nr-secondary" data-nr-wa hidden target="_blank" rel="noopener">${c.waOpen}</a></section>
       <p class="nr-error" id="nr-error" data-nr-error role="alert"></p>
     </form>

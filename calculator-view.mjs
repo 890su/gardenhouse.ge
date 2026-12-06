@@ -64,23 +64,25 @@ export function calculatorPage({ c, lang, asset, models, calculator, site, catal
     <div class="cp-scrim" data-cp-scrim hidden></div>
   </div>
   <section class="cp-stage" aria-label="${esc(T.photo)}">
-    <div class="qc-photo cp-video" data-cp-video>
-      <img data-qc-image src="${first.image}" width="800" height="600" alt="${esc(first.name)}">
-      <canvas class="qc-3d-canvas" data-assembly-canvas width="800" height="600" aria-hidden="true" hidden></canvas>
-      <div class="qc-site-backdrop" data-site-backdrop aria-hidden="true"></div>
-      <canvas class="qc-orbit-canvas" data-orbit-canvas width="800" height="600" tabindex="0" role="img" aria-label="${esc(T.rotateLabel)}" hidden></canvas>
-      <div class="qc-build-state" aria-live="polite" data-qc-build-state hidden></div>
-    </div>
-    <button type="button" class="cp-opt-btn" data-cp-options-open aria-controls="cp-options" aria-expanded="false">${icons.sliders}<span>${P.options}</span><b data-cp-count-badge>0</b></button>
-    <div class="cp-tools">
-      <button type="button" class="cp-icon-btn" data-cp-replay aria-label="${P.tools.play}" title="${P.tools.play}">${icons.replay}</button>
-      <button type="button" class="cp-icon-btn" data-qc-cutaway aria-pressed="false" aria-label="${P.tools.cutaway}" title="${P.tools.cutaway}">${icons.roof}</button>
-      <button type="button" class="cp-icon-btn" data-qc-home aria-label="${P.tools.home}" title="${P.tools.home}">${icons.home}</button>
-    </div>
     <div class="qc-stage-controls cp-scale" data-qc-stage-controls>
       <div class="qc-stage-heading"><label for="qc-stage">${T.scrub}</label><output for="qc-stage" data-qc-stage-label>${T.parts.complete}</output></div>
       <div class="qc-stage-track" data-qc-stage-track><input id="qc-stage" data-qc-stage type="range" min="0" max="100" value="100" step="0.1" aria-valuetext="${esc(T.parts.complete)}" style="--qc-progress:100%"><div class="qc-stage-ticks" aria-hidden="true"></div></div>
       <div class="qc-stage-belt" data-qc-stage-belt aria-hidden="true"></div>
+    </div>
+    <div class="cp-screen">
+      <div class="qc-photo cp-video" data-cp-video>
+        <img data-qc-image src="${first.image}" width="800" height="600" alt="${esc(first.name)}">
+        <canvas class="qc-3d-canvas" data-assembly-canvas width="800" height="600" aria-hidden="true" hidden></canvas>
+        <div class="qc-site-backdrop" data-site-backdrop aria-hidden="true"></div>
+        <canvas class="qc-orbit-canvas" data-orbit-canvas width="800" height="600" tabindex="0" role="img" aria-label="${esc(T.rotateLabel)}" hidden></canvas>
+        <div class="qc-build-state" aria-live="polite" data-qc-build-state hidden></div>
+      </div>
+      <button type="button" class="cp-opt-btn" data-cp-options-open aria-controls="cp-options" aria-expanded="false">${icons.sliders}<span>${P.options}</span><b data-cp-count-badge>0</b></button>
+      <div class="cp-tools">
+        <button type="button" class="cp-icon-btn" data-cp-replay aria-label="${P.tools.play}" title="${P.tools.play}">${icons.replay}</button>
+        <button type="button" class="cp-icon-btn" data-qc-cutaway aria-pressed="false" aria-label="${P.tools.cutaway}" title="${P.tools.cutaway}">${icons.roof}</button>
+        <button type="button" class="cp-icon-btn" data-qc-home aria-label="${P.tools.home}" title="${P.tools.home}">${icons.home}</button>
+      </div>
     </div>
   </section>
   <div class="cp-info">

@@ -469,11 +469,11 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}${ogImage ?
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600${lang === 'ka' ? '&family=Noto+Serif+Georgian:wght@600' : ''}&display=swap">
 <link rel="stylesheet" href="${root}styles.css?v=court4">
-${isCalc ? `<link rel="stylesheet" href="${root}calculator.css?v=page6">` : ''}<link rel="stylesheet" href="${root}naina-race.css?v=promo1">
+${isCalc ? `<link rel="stylesheet" href="${root}calculator.css?v=page7">` : ''}<link rel="stylesheet" href="${root}naina-race.css?v=promo2">
 <script>document.documentElement.classList.add("js")</script>
 <script type="module" src="${root}main.js?v=court1"></script>
 ${!['property', 'calculator'].includes(page) ? `<script type="module" src="${root}quiz.js?v=court2"></script>` : ''}
-<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script>${isCalc ? `<script type="module" src="${root}calculator.js?v=page5"></script>` : ''}<script type="module" src="${root}naina-race.js?v=banner31"></script>
+<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script>${isCalc ? `<script type="module" src="${root}calculator.js?v=page5"></script>` : ''}<script type="module" src="${root}naina-race.js?v=banner32"></script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body class="p-${page} l-${lang}"${isCalc ? ' data-promo-after="calc"' : ''}>

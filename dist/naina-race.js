@@ -163,8 +163,14 @@ function initPromo(config) {
     if(!video.hasAttribute('src')){go.disabled=true;go.textContent=loadingText;video.src=config.base+'naina-timelapse.mp4';video.preload='auto';video.load();}else if(video.readyState>=3)setReady();
     loop();track('promo_open',{source,page:'naina-race'});go.focus({preventScroll:true});
   }
+  // Phone keyboards shrink only the visual viewport: size the dialog to it and keep the step's button in view.
+  const vv=window.visualViewport;
+  const fitViewport=()=>{if(!vv||!dialog.open)return;dialog.style.setProperty('--nr-vvh',vv.height+'px');dialog.style.setProperty('--nr-vvt',vv.offsetTop+'px');
+    const active=document.activeElement;if(active?.matches?.('.nr-quiz input:not([type=radio])')){const step=active.closest('.nr-step');const action=step?.querySelector('.nr-next,[data-nr-submit]');requestAnimationFrame(()=>{(action&&action.getBoundingClientRect().bottom>active.getBoundingClientRect().bottom?action:active).scrollIntoView({block:'nearest'});});}};
+  vv?.addEventListener('resize',fitViewport);vv?.addEventListener('scroll',fitViewport);
+  form.addEventListener('focusin',()=>setTimeout(fitViewport,300));
   $('close').addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{activeToken++;pendingStart=false;setState(state==='done'?'done':'idle');stopAnim();hide3d();cancelAnimationFrame(drawRaf);document.body.style.overflow=wasOverflow;press=null;dragging=false;pending=null;priorFocus?.focus?.({preventScroll:true});});
+  dialog.addEventListener('close',()=>{dialog.style.removeProperty('--nr-vvh');dialog.style.removeProperty('--nr-vvt');activeToken++;pendingStart=false;setState(state==='done'?'done':'idle');stopAnim();hide3d();cancelAnimationFrame(drawRaf);document.body.style.overflow=wasOverflow;press=null;dragging=false;pending=null;priorFocus?.focus?.({preventScroll:true});});
   document.addEventListener('click',e=>{const trigger=e.target.closest('[data-promo-open]');if(trigger){e.preventDefault();open(trigger.dataset.promoOpen||'menu',trigger);}});
   // Seeing the teaser is analytics, not a dismissal. Temporary modal/form blocking must be reversible.
   const campaign=String(config.promo.revision||'banner-30s-v2');
@@ -178,7 +184,7 @@ function initPromo(config) {
     if(Date.now()-Number(storage.get(dismissalKey,true)||0)<7*86400000)return true;
     return false;
   };
-  const blocked=()=>document.hidden||!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('cp-lock')||!!document.activeElement?.matches('input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),select,textarea,[contenteditable=true]');
+  const blocked=()=>document.hidden||!!document.querySelector('dialog[open],.navdrop[open]')||document.documentElement.classList.contains('cp-lock')||!!document.activeElement?.matches('input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),select,textarea,[contenteditable=true]');
   const delay=Math.max(15000,Number(config.promo.delayMs)||30000);
   const syncBanner=()=>{
     // Calculator page: the teaser waits for the first finished calculation instead of the timer.
