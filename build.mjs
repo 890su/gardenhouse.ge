@@ -1,12 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { copy } from './copy.mjs';
-import { site, models, naina66, catalogUrl, calculator, priceEstimate } from './site.config.mjs';
+import { site, models, naina66, catalogUrl, calculator, priceEstimate, catalogMeta } from './site.config.mjs';
 import { home } from './copy-home.mjs';
-import { calculatorDialog } from './calculator-view.mjs';
+import { calculatorPage } from './calculator-view.mjs';
+import { calculatorPageCopy } from './calculator-copy.mjs';
 import { raceDialog, promoBanner, raceCopy } from './race-view.mjs';
 
 const dist = new URL('./dist/', import.meta.url);
-const pages = { garden: 'index.html', business: 'hospitality.html', property: 'property.html' };
+const pages = { garden: 'index.html', business: 'hospitality.html', property: 'property.html', calculator: 'calculator.html' };
 const langs = ['ka', 'ru', 'en'];
 const locale = { ka: 'ka-GE', ru: 'ru-RU', en: 'en-GB' };
 const ogLocale = { ka: 'ka_GE', ru: 'ru_RU', en: 'en_GB' };
@@ -123,8 +124,8 @@ function specList(m, c, lang, { withPrice = true } = {}) {
 function header(c, lang, page) {
   const H = home[lang].nav;
   const base = page === 'garden' ? '' : pageHref(lang, lang, 'garden');
-  const nav = [[`${base}#models`, H.models], [`${base}#how`, H.how], [`${base}#kit`, H.kit], [pageHref(lang, lang, 'business'), H.business, page === 'business'], [pageHref(lang, lang, 'property'), H.property, page === 'property']];
-  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('') + (page !== 'property' ? `<a class="nav-promo" href="#naina-promo" data-promo-open="menu" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : '');
+  const nav = [[`${base}#models`, H.models], [`${base}#how`, H.how], [`${base}#kit`, H.kit], [pageHref(lang, lang, 'business'), H.business, page === 'business'], [pageHref(lang, lang, 'property'), H.property, page === 'property'], [pageHref(lang, lang, 'calculator'), calculatorPageCopy[lang].nav, page === 'calculator']];
+  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('') + (!['property', 'calculator'].includes(page) ? `<a class="nav-promo" href="#naina-promo" data-promo-open="menu" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : '');
   const wa = contactHref('whatsapp');
   return `<header class="top"><div class="wrap top-in">
     <a class="brand" href="${pageHref(lang, lang, 'garden')}">${logomark}<span>${c.brand}</span></a>
@@ -309,7 +310,7 @@ function gardenPage(c, lang, asset) {
         <p class="house-use">${c.models[m.id].use}</p>
         <p class="house-size">${f(m.w)} × ${f(m.d)} ${c.units.m} · ${f(total(m))} ${c.units.m2}</p>
         <p class="house-price">${kit ? `<span>${M.from}</span> <b>${f(kit)} GEL${lang === 'ka' ? '-დან' : ''}</b>${priceEstimate.confirmed ? '' : ` <small>${M.estimate}</small>`}` : `<b>${M.onRequest}</b>`}</p>
-        <div class="house-act"><a class="btn" href="#model-${m.id}" data-quote-model="${m.id}" aria-haspopup="dialog" aria-controls="house-calculator">${M.ask}${icon.arrow}</a></div>
+        <div class="house-act"><a class="btn" href="${pageHref(lang, lang, 'calculator')}?house=${m.id}" data-quote-model="${m.id}" data-event="calculator_open">${M.ask}${icon.arrow}</a></div>
       </div>
     </article>`;
   }).join('');
@@ -388,7 +389,7 @@ function businessPage(c, lang, asset) {
   void quick;
   const heroBlock = photoHero(c, lang, 'business', asset, 'naina', { h1: t.h1, lead: t.lead, caption: home[lang].hero.photo, slot: quiz(lang, asset, 'business', { preset: 'business' }) });
   const spot = `<section class="spot section" aria-labelledby="spot-title"><div class="wrap spot-grid">
-    <div><h2 id="spot-title">${t.spot.h2}</h2><p>${t.spot.text}</p>${specList(naina, c, lang)}<p class="model-act"><a class="btn" href="#request" data-quote-model="naina" aria-haspopup="dialog" aria-controls="house-calculator">${c.garden.models.cta}</a></p></div>
+    <div><h2 id="spot-title">${t.spot.h2}</h2><p>${t.spot.text}</p>${specList(naina, c, lang)}<p class="model-act"><a class="btn" href="${pageHref(lang, lang, 'calculator')}?house=naina" data-quote-model="naina" data-event="calculator_open">${c.garden.models.cta}</a></p></div>
     <figure class="model-plan big">${plan(naina, c, lang)}<figcaption>${c.schematic} · <a href="${catalogUrl}#page=${naina.page}" target="_blank" rel="noopener">${c.source} ${naina.page}</a></figcaption></figure>
   </div></section>`;
   const batch = `<section class="route-band dark section" aria-labelledby="batch-title"><div class="wrap"><div class="head"><h2 id="batch-title">${t.batch.h2}</h2><p>${t.batch.lead}</p></div>${routeStrip(t.batch.steps, { cls: 'route-3' })}</div></section>`;
@@ -433,14 +434,17 @@ function render(lang, page) {
   const t = c[page];
   const asset = lang === 'ka' ? 'assets/' : '../assets/';
   const root = lang === 'ka' ? '' : '../';
-  const body = { garden: gardenPage, business: businessPage, property: propertyPage }[page](c, lang, asset);
-  const title = fill(t.title);
-  const description = fill(t.description);
+  const isCalc = page === 'calculator';
+  const P = calculatorPageCopy[lang];
+  const calc = isCalc ? calculatorPage({ c, lang, asset, models, calculator, site, catalogMeta, formShell, field, input }) : null;
+  const body = isCalc ? '' : { garden: gardenPage, business: businessPage, property: propertyPage }[page](c, lang, asset);
+  const title = isCalc ? `${P.title} · ${c.brand}` : fill(t.title);
+  const description = isCalc ? P.description : fill(t.description);
   const canonical = absolute(lang, page);
-  const ogImage = site.baseUrl ? `${site.baseUrl}/assets/${{ garden: 'naina', business: 'naina', property: 'naina-land' }[page]}-scene.webp` : '';
+  const ogImage = site.baseUrl ? `${site.baseUrl}/assets/${{ garden: 'naina', business: 'naina', property: 'naina-land', calculator: 'naina' }[page]}-scene.webp` : '';
   const ld = [
     { '@context': 'https://schema.org', '@type': 'Organization', name: c.brand, ...(site.baseUrl ? { url: site.baseUrl } : {}), areaServed: 'GE', address: { '@type': 'PostalAddress', addressLocality: lang === 'ka' ? 'ბათუმი' : lang === 'ru' ? 'Батуми' : 'Batumi', addressCountry: 'GE' }, ...(site.phone ? { telephone: site.phone } : {}) },
-    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: fill(q), acceptedAnswer: { '@type': 'Answer', text: fill(a) } })) },
+    ...(isCalc ? [] : [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: t.faq.map(([q, a]) => ({ '@type': 'Question', name: fill(q), acceptedAnswer: { '@type': 'Answer', text: fill(a) } })) }]),
   ];
   const alt = (l) => (site.baseUrl ? absolute(l, page) : pageHref(lang, l, page));
   return `<!doctype html>
@@ -465,22 +469,22 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}${ogImage ?
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600${lang === 'ka' ? '&family=Noto+Serif+Georgian:wght@600' : ''}&display=swap">
 <link rel="stylesheet" href="${root}styles.css?v=court4">
-${page !== 'property' ? `<link rel="stylesheet" href="${root}calculator.css?v=calculate6"><link rel="stylesheet" href="${root}naina-race.css?v=promo1">` : ''}
+${isCalc ? `<link rel="stylesheet" href="${root}calculator.css?v=page1">` : page !== 'property' ? `<link rel="stylesheet" href="${root}naina-race.css?v=promo1">` : ''}
 <script>document.documentElement.classList.add("js")</script>
 <script type="module" src="${root}main.js?v=court1"></script>
-${page !== 'property' ? `<script type="module" src="${root}quiz.js?v=court2"></script>` : ''}
-${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script><script type="module" src="${root}calculator.js?v=shadow10"></script><script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
+${!['property', 'calculator'].includes(page) ? `<script type="module" src="${root}quiz.js?v=court2"></script>` : ''}
+${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script>` : ''}${isCalc ? `<script type="module" src="${root}calculator.js?v=page1"></script>` : page !== 'property' ? `<script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
 <body class="p-${page} l-${lang}">
 <a class="skip" href="#main">${c.skip}</a>
 ${header(c, lang, page)}
-<main id="main">
+${isCalc ? calc.main : `<main id="main">
 ${body}
 </main>
-${footer(c, lang, page)}
-${page !== 'property' ? calculatorDialog({ c, lang, page, asset, models, calculator, site, plan, picture, formShell, field, input }) : ''}
-${page !== 'property' ? raceDialog({ lang, root, site }) + promoBanner({ lang, root, site }) + `<dialog class="quiz-dialog" id="quiz-dialog" aria-label="${esc(home[lang].quiz.title)}"></dialog>` : ''}
+${footer(c, lang, page)}`}
+${isCalc ? calc.dialogs : ''}
+${!['property', 'calculator'].includes(page) ? raceDialog({ lang, root, site }) + promoBanner({ lang, root, site }) + `<dialog class="quiz-dialog" id="quiz-dialog" aria-label="${esc(home[lang].quiz.title)}"></dialog>` : ''}
 </body>
 </html>
 `;

@@ -1,313 +1,370 @@
+// Calculator page. Model bar → catalogue; options drawer → recalculate + replay the build; rolling price → quote.
 import { estimate, normalizeSelection } from './quote-engine.mjs';
-import { createAssemblyPlayer } from './assembly-viewer.mjs?v=shadow10';
+import { createAssemblyPlayer } from './assembly-viewer.mjs?v=page1';
 import { createConstructionPlan } from './construction-plan.mjs';
 import { createStageScale } from './stage-scale.mjs';
 
-const dialog = document.querySelector('#house-calculator');
+const root = document.querySelector('[data-cp]');
 const dataNode = document.querySelector('#house-calculator-data');
-if (dialog && dataNode && typeof dialog.showModal === 'function') {
+if (root && dataNode) {
   const data = JSON.parse(dataNode.textContent);
-  const T = data.text;
-  const $ = (selector) => dialog.querySelector(selector);
-  const $$ = (selector) => [...dialog.querySelectorAll(selector)];
-  const models = new Map(data.models.map((model) => [model.id, model]));
-  const modelSelect = $('[data-qc-model]');
-  const placeSelect = $('[data-qc-location]');
-  const optionInputs = Object.fromEntries($$('[data-qc-option]').map((input) => [input.dataset.qcOption, input]));
-  const form = $('.lead-form');
+  const T = data.text, P = data.page;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const locale = data.lang === 'ka' ? 'ka-GE' : data.lang === 'ru' ? 'ru-RU' : 'en-GB';
+  const fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
+  const dim = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const number = (v) => fmt.format(Math.round(v)).replace(/ | /g, ' ');
+  const money = (r) => (r ? `${number(r[0])}${r[0] !== r[1] ? `–${number(r[1])}` : ''} GEL` : T.quoted);
+  const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+  const plural = (n, forms) => forms[data.lang === 'ru' ? (n % 10 === 1 && n % 100 !== 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 1 : 2) : n === 1 ? 0 : 1];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const mobile = matchMedia('(max-width:900px)');
-  const fmt = new Intl.NumberFormat(data.lang === 'ka' ? 'ka-GE' : data.lang === 'ru' ? 'ru-RU' : 'en-GB', { maximumFractionDigits: 0 });
-  const dimension = new Intl.NumberFormat(data.lang === 'ka' ? 'ka-GE' : data.lang === 'ru' ? 'ru-RU' : 'en-GB', { maximumFractionDigits: 1 });
-  const number = (value) => fmt.format(Math.round(value)).replace(/\u00a0|\u202f/g, ' ');
-  const range = (values) => values ? `${number(values[0])}${values[0] !== values[1] ? `–${number(values[1])}` : ''} GEL` : T.quoted;
-  const remembered = new Map();
-  let model = models.get(modelSelect.value);
-  let selection = normalizeSelection(model);
-  let appliedSelection = normalizeSelection(model);
-  let hasCalculated = false;
-  let result;
-  let returnFocus;
-  let buildTimer;
-  let building = false;
-  let visibleTab = 'photo';
-  let constructionPlan = createConstructionPlan(selection);
-  const replayLabel = () => appliedSelection.assembly || appliedSelection.foundation || appliedSelection.treatment ? T.replay : T.inspectKit;
-  const scale = createStageScale($('[data-qc-stage-track]'), $('[data-qc-stage-belt]'), $('[data-qc-stage]'), progress => { cancelBuild(false); player.jump(progress); });
-  function drawStage(progress, part) {
-    scale.draw(progress);
-  }
-  const player = createAssemblyPlayer($('.qc-photo'), {
-    onPlayback(state) {
-      clearTimeout(buildTimer);
-      building = state === 'playing' || state === 'loading';
-      const button = $('[data-qc-replay]'); button.dataset.playback = state;
-      button.querySelector('[data-qc-playback-label]').textContent = building ? T.pause : state === 'paused' ? T.resume : replayLabel();
-      button.querySelector('[data-qc-icon=play]').hidden = building;
-      button.querySelector('[data-qc-icon=pause]').hidden = !building;
-      $('.qc-photo').setAttribute('aria-label', building ? T.tapPause : T.tapResume);
-      if (state === 'paused') { $('[data-qc-build-state]').hidden = false; $('[data-qc-build-state]').textContent = T.pausedNote; }
-      else if (state === 'loading') { $('[data-qc-build-state]').hidden = false; $('[data-qc-build-state]').textContent = T.motionLoading; }
-      else $('[data-qc-build-state]').hidden = true;
-    },
-    onMode(mode) {
-      $('[data-qc-home]').disabled = mode === 'fallback';
-      $('[data-qc-orbit-hint]').textContent = mode === 'fallback' ? T.motionError : T.rotateHint;
-      $('[data-orbit-canvas]').tabIndex = mode === 'fallback' ? -1 : 0;
-    },
-    onStage() {},
-    onComplete() {
-      building = false; $('[data-qc-playback-label]').textContent = replayLabel();
-      buildTimer = setTimeout(() => { $('[data-qc-build-state]').hidden = true; }, 1800);
-    },
-    onFrame(progress, part) {
-      const label = part === 'cutaway' ? T.parts.cutaway : T.stageNames[constructionPlan.current(progress)];
-      $('[data-qc-stage]').value = (progress * 100).toFixed(1);
-      $('[data-qc-stage]').style.setProperty('--qc-progress', `${progress * 100}%`);
-      $('[data-qc-stage]').setAttribute('aria-valuetext', label);
-      $('[data-qc-stage-label]').textContent = label;
-      drawStage(progress, part);
-    },
-    onError() { cancelBuild(); $('[data-qc-build-state]').hidden = false; $('[data-qc-build-state]').textContent = T.motionError; },
-  });
+  const drawerMode = matchMedia('(max-width: 1099px)');
+  const models = new Map(data.models.map((m) => [m.id, m]));
+  const OPTIONS = ['foundation', 'assembly', 'roof', 'treatment', 'terrace', 'insulation', 'utilities'];
+  const DEFAULTS = { assembly: true, foundation: true, roof: true };
+  const m2 = data.units.m2 || 'm²';
+
+  const el = {
+    header: $('header.top'), side: $('.cp-side'), stage: $('.cp-stage'), info: $('.cp-info'), modelBar: $('[data-cp-catalog-open]'),
+    options: $('[data-cp-options]'), scrim: $('[data-cp-scrim]'), openBtn: $('[data-cp-options-open]'), video: $('[data-cp-video]'),
+    location: $('[data-qc-location]'), lines: $('[data-cp-lines]'), total: $('[data-cp-total]'),
+    catalog: $('#cp-catalog'), quote: $('#cp-quote'), form: $('#cp-quote .lead-form'), stageInput: $('[data-qc-stage]'),
+  };
+  const inputs = Object.fromEntries($$('[data-qc-option]').map((i) => [i.dataset.qcOption, i]));
+  const drafts = new Map();
+  const initialId = new URLSearchParams(location.search).get('house');
+  let model = models.get(initialId) || data.models[0];
+  let draft = normalizeSelection(model, DEFAULTS);
+  let applied = { ...draft };
+  let result, built = false, optionsOpen = false;
+  let plan = createConstructionPlan(applied);
+
   function track(event, extra = {}) {
     window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({ event, ...extra, model: model.id, source: 'catalog_calculator' });
+    window.dataLayer.push({ event, ...extra, model: model.id, source: 'calculator_page' });
   }
-  function writeConfiguration() {
-    if (!result) return;
-    const config = {
-      model: model.id, options: { ...appliedSelection }, currency: 'GEL', demonstration: result.demo,
-      estimate: { low: result.low, high: result.high, complete: result.complete }, days: result.days,
-      lines: result.rows.map((row) => ({ id: row.id, low: row.range?.[0] ?? null, high: row.range?.[1] ?? null, included: row.included })),
-    };
-    const summary = `${model.name}; ${T.places[appliedSelection.location]}; ${result.rows.map((row) => `${row.included ? T.terraceIncluded : T[row.id]}: ${row.included ? T.included : range(row.range)}`).join('; ')}. ${result.demo ? T.demoNote : !result.complete ? T.unknown : ''}`;
-    form.elements.namedItem('model').value = model.id;
-    form.elements.namedItem('intent').value = T.quoteIntent;
-    form.elements.namedItem('configuration').value = JSON.stringify(config);
-    form.elements.namedItem('configurationSummary').value = summary;
-  }
-  const resultIsCurrent = () => hasCalculated && JSON.stringify(selection) === JSON.stringify(appliedSelection);
-  function updateResultVisibility() {
-    const current = resultIsCurrent();
-    dialog.dataset.calculated = String(hasCalculated); dialog.dataset.current = String(current);
-    $('[data-qc-result]').hidden = !current; $('#qc-enquiry').hidden = !current;
-    $$('[data-qc-result-detail]').forEach(element => element.hidden = !hasCalculated);
-    $('.qc-photo').inert = !hasCalculated;
-    $('.qc-timeline-heading').hidden = !current;
-    $('[data-qc-parallel]').hidden = !current;
-    $('.qc-timeline>small').hidden = !current;
-    $('[data-qc-footer-label]').textContent = current ? result.demo ? T.demo : !result.complete ? T.subtotal : T.realTotal : model.name;
-    $('[data-qc-footer-total]').textContent = current ? result.low > 0 ? range([result.low, result.high]) : T.pricesPending : `${T.chosen}: ${Object.values(optionInputs).filter(input => input.checked).length}`;
-    $('[data-qc-calculate]').textContent = hasCalculated ? T.recalculate : T.calculate;
-    $('[data-qc-enquire]').textContent = current ? T.leadCta : hasCalculated ? T.recalculate : T.calculate;
-    $('[data-qc-enquire]').setAttribute('aria-controls', current ? 'qc-enquiry' : 'qc-result');
-  }
-  function renderDraft() {
-    selection = normalizeSelection(model, selection);
-    for (const [key, input] of Object.entries(optionInputs)) input.checked = selection[key];
-    const includedTerrace = model.rooms.some(([key]) => key === 'terrace');
-    optionInputs.terrace.disabled = includedTerrace;
-    optionInputs.utilities.disabled = !selection.assembly;
-    $('[data-qc-label=terrace]').textContent = includedTerrace ? T.terraceIncluded : T.terrace;
-    $('[data-qc-note=terrace]').textContent = includedTerrace ? T.included : T.terraceNote;
-    $('[data-qc-note=utilities]').textContent = selection.assembly ? T.utilitiesNote : T.utilitiesDisabled;
-    placeSelect.value = selection.location;
-    const quantity = Object.values(optionInputs).filter(input => input.checked).length;
-    $('[data-qc-count]').textContent = `${T.chosen}: ${quantity}`;
-    $('[data-qc-spec]').textContent = `${model.name} · ${dimension.format(model.w)} × ${dimension.format(model.d)} ${data.units.m} · ${model.wall} ${data.lang === 'ru' ? 'мм' : data.lang === 'ka' ? 'მმ' : 'mm'} · ${model.stock ? T.stock : T.order}`;
-    for (const key of Object.keys(optionInputs)) {
-      const line = estimate(model, { ...selection, [key]: true, assembly: ['assembly', 'utilities'].includes(key) ? true : selection.assembly }, data.config, data.assemblyPct).rows.find(row => row.id === key);
-      $(`[data-qc-rate="${key}"]`).textContent = line?.included ? T.included : line?.range ? `${key === 'assembly' ? '' : '+ '}${range(line.range)}` : T.quoted;
+
+  // ---------- rolling digits (fuel-pump wheels) ----------
+  const group = (new Intl.NumberFormat(locale).formatToParts(10000).find((p) => p.type === 'group')?.value || ' ').replace(/ | /g, ' ');
+  function createWheel() {
+    const node = document.createElement('span'); node.className = 'odo-num';
+    let cols = [];
+    function build(n) {
+      node.replaceChildren(); cols = [];
+      for (let i = n - 1; i >= 0; i--) {
+        const d = document.createElement('span'); d.className = 'odo-d';
+        const reel = document.createElement('span'); reel.className = 'odo-reel';
+        reel.innerHTML = [...'01234567890'].map((x) => `<span>${x}</span>`).join('');
+        d.append(reel); node.append(d); cols.unshift({ d, reel });
+        if (i > 0 && i % 3 === 0) { const s = document.createElement('span'); s.className = 'odo-sep'; s.textContent = group; node.append(s); cols[0].sep = s; }
+      }
     }
-    updateResultVisibility();
+    function set(v) {
+      v = Math.max(0, v);
+      let lower = 0;
+      cols.forEach(({ d, reel, sep }, i) => {
+        // A wheel turns only while the wheel below it rolls from 9 to 0, like a mechanical counter.
+        const pos = i === 0 ? v % 10 : Math.floor(v / 10 ** i) % 10 + Math.max(0, lower - 9);
+        lower = pos;
+        reel.style.transform = `translateY(${(-pos * 100 / 11).toFixed(3)}%)`;
+        const lead = i > 0 && v < 10 ** i - 0.5;
+        d.classList.toggle('is-lead', lead); sep?.classList.toggle('is-lead', lead);
+      });
+    }
+    return { node, build, set, size: () => cols.length };
   }
-  function renderResult() {
-    result = estimate(model, appliedSelection, data.config, data.assemblyPct);
-    constructionPlan = createConstructionPlan(appliedSelection);
-    scale.setStages(constructionPlan.stages.map(stage => ({ ...stage, name: T.stageNames[stage.id] })));
-    $('[data-qc-cutaway]').disabled = !appliedSelection.assembly;
-    const total = result.low > 0 ? range([result.low, result.high]) : T.pricesPending;
-    const label = !result.complete ? T.subtotal : result.demo ? T.total : T.realTotal;
-    $('[data-qc-total]').textContent = total;
-    $('[data-qc-footer-total]').textContent = total;
-    $('[data-qc-total-label]').textContent = label;
-    $('[data-qc-footer-label]').textContent = result.demo ? T.demo : label;
+  const odo = { low: createWheel(), high: createWheel(), from: [0, 0], raf: 0 };
+  const dash = document.createElement('span'); dash.className = 'odo-dash'; dash.textContent = '–';
+  const cur = document.createElement('span'); cur.className = 'odo-cur'; cur.textContent = 'GEL';
+  function showTotal(low, high, animate) {
+    cancelAnimationFrame(odo.raf);
+    if (!(low > 0)) { el.total.textContent = T.pricesPending; odo.from = [0, 0]; return; }
+    const same = Math.round(low) === Math.round(high);
+    const digits = (v) => String(Math.round(Math.max(v, 1))).length;
+    const [a, b] = odo.from;
+    odo.low.build(Math.max(digits(low), digits(a))); odo.high.build(Math.max(digits(high), digits(b)));
+    el.total.replaceChildren(odo.low.node, ...(same ? [] : [dash, odo.high.node]), cur);
+    el.total.setAttribute('aria-label', money([low, high]));
+    const start = performance.now(), dur = animate && !reduced.matches ? 1200 : 0;
+    const step = (now) => {
+      const u = dur ? Math.min(1, (now - start) / dur) : 1, e = 1 - (1 - u) ** 3;
+      odo.low.set(a + (low - a) * e); odo.high.set(b + (high - b) * e);
+      if (u < 1) odo.raf = requestAnimationFrame(step); else odo.from = [low, high];
+    };
+    step(start);
+  }
+
+  // ---------- 3D player and stage scale ----------
+  const scale = createStageScale($('[data-qc-stage-track]'), $('[data-qc-stage-belt]'), el.stageInput, (p) => { player.stop(true); player.jump(p); });
+  const stateBox = $('[data-qc-build-state]');
+  const say = (text) => { stateBox.hidden = !text; stateBox.textContent = text || ''; };
+  let sayTimer;
+  const player = createAssemblyPlayer(el.video, {
+    onPlayback(state) {
+      clearTimeout(sayTimer);
+      el.video.setAttribute('aria-label', state === 'playing' || state === 'loading' ? T.tapPause : T.tapResume);
+      say(state === 'paused' ? T.pausedNote : state === 'loading' ? T.motionLoading : '');
+    },
+    onMode(mode) { $('[data-qc-home]').disabled = mode === 'fallback'; $('[data-orbit-canvas]').tabIndex = mode === 'fallback' ? -1 : 0; },
+    onStage() {},
+    onComplete() { sayTimer = setTimeout(() => say(''), 1200); },
+    onFrame(progress, part) {
+      const label = part === 'cutaway' ? T.parts.cutaway : T.stageNames[plan.current(progress)];
+      el.stageInput.value = (progress * 100).toFixed(1);
+      el.stageInput.style.setProperty('--qc-progress', `${progress * 100}%`);
+      el.stageInput.setAttribute('aria-valuetext', label);
+      $('[data-qc-stage-label]').textContent = label;
+      scale.draw(progress);
+    },
+    onError() { say(T.motionError); },
+  });
+  function setStages() {
+    plan = createConstructionPlan(applied);
+    scale.setStages(plan.stages.map((s) => ({ ...s, name: T.stageNames[s.id] })));
+    $('[data-qc-cutaway]').disabled = !applied.assembly;
+  }
+
+  // ---------- model ----------
+  function renderModelBar() {
+    $('[data-cp-model-name]').textContent = model.name;
+    $('[data-cp-model-meta]').textContent = `${dim.format(model.area)} ${m2} · ${dim.format(model.w)}×${dim.format(model.d)} ${data.units.m}`;
+    $('[data-cp-model-price]').textContent = model.kitPrice ? `${number(model.kitPrice)} GEL` : T.quoted;
+    const thumb = $('[data-cp-model-thumb]'); thumb.src = model.thumb;
+  }
+  function setModel(id, { preset } = {}) {
+    drafts.set(model.id, { ...draft });
+    model = models.get(id);
+    draft = normalizeSelection(model, { ...(drafts.get(id) || DEFAULTS), ...preset });
+    applied = { ...draft }; built = false;
+    $('[data-qc-image]').src = model.image; $('[data-qc-image]').alt = model.name;
+    setStages();
+    player.configure(model.id, model.assemblyBase, model.backdrop, model, applied);
+    renderModelBar(); renderDraft(); renderResult(true);
+    const url = new URL(location.href); url.searchParams.set('house', model.id); history.replaceState(history.state, '', url);
+  }
+
+  // ---------- options ----------
+  function renderDraft() {
+    draft = normalizeSelection(model, draft);
+    for (const [key, input] of Object.entries(inputs)) input.checked = draft[key];
+    const terrace = model.rooms.some(([k]) => k === 'terrace');
+    inputs.terrace.disabled = terrace; inputs.utilities.disabled = !draft.assembly;
+    $('[data-qc-label=terrace]').textContent = terrace ? T.terraceIncluded : T.terrace;
+    $('[data-qc-note=terrace]').textContent = terrace ? T.included : T.terraceNote;
+    $('[data-qc-note=utilities]').textContent = draft.assembly ? T.utilitiesNote : T.utilitiesDisabled;
+    el.location.value = draft.location;
+    $('[data-cp-count]').textContent = fill(P.optionsCount, { n: OPTIONS.filter((k) => draft[k]).length });
+    for (const key of OPTIONS) {
+      const line = estimate(model, { ...draft, [key]: true, assembly: ['assembly', 'utilities'].includes(key) ? true : draft.assembly }, data.config, data.assemblyPct).rows.find((r) => r.id === key);
+      $(`[data-qc-rate="${key}"]`).textContent = line?.included ? T.included : line?.range ? `${key === 'assembly' ? '' : '+ '}${money(line.range)}` : T.quoted;
+    }
+  }
+  const lockTargets = () => [el.header, el.modelBar, el.stage, el.info].filter(Boolean);
+  function openOptions() {
+    if (!drawerMode.matches) { inputs.foundation.focus({ preventScroll: true }); return; }
+    if (optionsOpen) return;
+    optionsOpen = true; draft = { ...applied }; renderDraft();
+    el.options.classList.add('is-open'); el.scrim.hidden = false; requestAnimationFrame(() => el.scrim.classList.add('is-on'));
+    lockTargets().forEach((n) => { n.inert = true; });
+    el.openBtn.setAttribute('aria-expanded', 'true'); document.documentElement.classList.add('cp-lock');
+    el.options.querySelector('.cp-options-list').scrollTop = 0;
+    requestAnimationFrame(() => $('[data-cp-options-back]').focus({ preventScroll: true }));
+  }
+  function closeOptions({ focus = true } = {}) {
+    if (!optionsOpen) return;
+    optionsOpen = false;
+    el.options.classList.remove('is-open'); el.scrim.classList.remove('is-on');
+    setTimeout(() => { if (!optionsOpen) el.scrim.hidden = true; }, 300);
+    lockTargets().forEach((n) => { n.inert = false; });
+    el.openBtn.setAttribute('aria-expanded', 'false'); document.documentElement.classList.remove('cp-lock');
+    if (focus) el.openBtn.focus({ preventScroll: true });
+  }
+  function apply() {
+    const next = normalizeSelection(model, draft);
+    const changed = JSON.stringify(next) !== JSON.stringify(applied);
+    applied = next; draft = { ...next };
+    setStages(); renderResult(true);
+    if (!built) { built = true; player.setSelection(applied); player.play(); }
+    else if (changed) player.setSelection(applied, { animate: true });
+    track('calculator_calculate', { options: { ...applied } });
+  }
+  const done = () => { closeOptions(); apply(); };
+
+  // ---------- result ----------
+  function renderResult(animate) {
+    result = estimate(model, applied, data.config, data.assemblyPct);
+    $('[data-cp-count-badge]').textContent = OPTIONS.filter((k) => applied[k]).length;
+    $('[data-qc-total-label]').textContent = !result.complete ? T.subtotal : result.demo ? T.total : T.realTotal;
     $('[data-qc-budget-note]').textContent = [result.demo ? T.demoNote : '', !result.complete ? T.unknown : ''].filter(Boolean).join(' ');
     $('[data-qc-time]').textContent = result.days ? `${Math.ceil(result.days[0] / 7)}–${Math.ceil(result.days[1] / 7)} ${T.weeks}` : T.timeUnknown;
-    $('[data-qc-parallel]').textContent = !appliedSelection.assembly ? T.kitOnly : appliedSelection.foundation ? T.parallel : `${T.production}: ${model.stock ? T.stock : T.productionValue}`;
-    $('[data-qc-selection]').textContent = [model.name, T.kit, ...Object.keys(optionInputs).filter(key => appliedSelection[key]).map(key => key === 'terrace' && model.rooms.some(([room])=>room==='terrace') ? T.terraceIncluded : T[key])].join(' · ');
-    $('[data-qc-breakdown]').replaceChildren(...result.rows.map(row => {
-      const wrapper = document.createElement('div');
-      const dt = document.createElement('dt'); dt.textContent = row.included ? T.terraceIncluded : T[row.id];
-      const dd = document.createElement('dd'); dd.textContent = row.included ? T.included : range(row.range);
-      wrapper.append(dt, dd); return wrapper;
+    el.lines.replaceChildren(...result.rows.map((row) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span'); name.textContent = row.included ? T.terraceIncluded : row.id === 'delivery' ? `${T.delivery} · ${T.places[applied.location]}` : T[row.id];
+      const val = document.createElement('b'); val.textContent = row.included ? T.included : money(row.range);
+      li.append(name, val); return li;
     }));
-    writeConfiguration(); updateResultVisibility();
+    showTotal(result.low, result.high, animate);
+    writeConfiguration();
   }
-  function calculate() {
-    appliedSelection = normalizeSelection(model, selection); selection = { ...appliedSelection };
-    hasCalculated = true; renderResult(); setTab('photo', false, false);
-    if (mobile.matches) $('.qc-options').open = false;
-    $('[data-qc-result]').scrollIntoView({ behavior: 'instant', block: 'start' });
-    $('[data-qc-total]').focus({ preventScroll: true });
-    player.setSelection(appliedSelection, { animate: true });
-    track('calculator_calculate', { options: { ...appliedSelection } });
+  function writeConfiguration() {
+    if (!result || !el.form) return;
+    const config = { model: model.id, options: { ...applied }, currency: 'GEL', demonstration: result.demo, estimate: { low: result.low, high: result.high, complete: result.complete }, days: result.days, lines: result.rows.map((r) => ({ id: r.id, low: r.range?.[0] ?? null, high: r.range?.[1] ?? null, included: r.included })) };
+    const summary = `${model.name}, ${dim.format(model.area)} ${m2}; ${money([result.low, result.high])}; ${result.rows.map((r) => `${r.included ? T.terraceIncluded : T[r.id]}: ${r.included ? T.included : money(r.range)}`).join('; ')}`;
+    const f = el.form.elements;
+    f.namedItem('model').value = model.id; f.namedItem('intent').value = T.quoteIntent;
+    f.namedItem('configuration').value = JSON.stringify(config); f.namedItem('configurationSummary').value = summary;
   }
-  function renderModel() {
-    modelSelect.value = model.id;
-    const image = $('[data-qc-image]');
-    image.src = model.image;
-    image.alt = model.name;
-    hasCalculated = false; result = undefined; appliedSelection = normalizeSelection(model);
-    constructionPlan = createConstructionPlan(appliedSelection);
-    scale.setStages(constructionPlan.stages.map(stage => ({ ...stage, name: T.stageNames[stage.id] })));
-    player.configure(model.id, model.assemblyBase, model.backdrop, model, appliedSelection);
-    $$('[data-qc-plan]').forEach((el) => { el.hidden = el.dataset.qcPlan !== model.id; });
-    renderDraft();
+
+  // ---------- catalogue ----------
+  const prices = data.models.map((m) => m.kitPrice).filter(Boolean), areas = data.models.map((m) => m.area);
+  const bounds = {
+    price: [Math.floor(Math.min(...prices) / 1000) * 1000, Math.max(Math.ceil(Math.max(...prices) / 1000) * 1000, Math.floor(Math.min(...prices) / 1000) * 1000 + 1000), 500],
+    area: [Math.min(10, Math.floor(Math.min(...areas))), Math.max(80, Math.ceil(Math.max(...areas))), 1],
+  };
+  const filter = { price: bounds.price.slice(0, 2), area: bounds.area.slice(0, 2), year: false };
+  const TAGS = [[bounds.area[0], 35], [30, 50], [50, 80]];
+  const ranges = Object.fromEntries($$('[data-cp-range]', el.catalog).map((f) => [f.dataset.cpRange, { f, lo: $('[data-cp-min]', f), hi: $('[data-cp-max]', f), out: $('[data-cp-range-out]', f), fill: $('[data-cp-range-fill]', f) }]));
+  for (const [name, r] of Object.entries(ranges)) {
+    const [min, max, step] = bounds[name];
+    for (const i of [r.lo, r.hi]) { i.min = min; i.max = max; i.step = step; }
+    const sync = (moved) => {
+      let a = +r.lo.value, b = +r.hi.value;
+      if (a > b) { if (moved === r.lo) a = b; else b = a; r.lo.value = a; r.hi.value = b; }
+      filter[name] = [a, b]; drawRange(name);
+      if (name === 'area') syncTags();
+      renderCards();
+    };
+    r.lo.addEventListener('input', () => sync(r.lo)); r.hi.addEventListener('input', () => sync(r.hi));
   }
-  function cancelBuild(resetFrame = true) {
-    clearTimeout(buildTimer);
-    player.stop(!resetFrame);
-    building = false;
-    $('.qc-photo').classList.remove('is-building');
-    $('[data-qc-build-state]').hidden = true;
-    $('[data-qc-playback-label]').textContent = replayLabel();
-    $('[data-qc-cutaway]').setAttribute('aria-pressed', 'false');
-    $('[data-qc-cutaway]').textContent = T.cutaway;
-    if (resetFrame) {
-      const progress = constructionPlan.stages.length === 1 ? 0 : 1;
-      $('[data-qc-stage]').value = progress * 100;
-      $('[data-qc-stage]').style.setProperty('--qc-progress', `${progress * 100}%`);
-      const label = T.stageNames[constructionPlan.current(progress)];
-      $('[data-qc-stage]').setAttribute('aria-valuetext', label);
-      $('[data-qc-stage-label]').textContent = label;
-      drawStage(progress);
+  function drawRange(name) {
+    const r = ranges[name], [min, max] = bounds[name], [a, b] = filter[name];
+    r.lo.value = a; r.hi.value = b;
+    r.fill.style.left = `${((a - min) / (max - min)) * 100}%`; r.fill.style.right = `${100 - ((b - min) / (max - min)) * 100}%`;
+    r.out.textContent = name === 'price' ? `${number(a)}–${number(b)} GEL` : `${a}–${b} ${m2}`;
+    r.lo.setAttribute('aria-valuetext', name === 'price' ? `${number(a)} GEL` : `${a} ${m2}`);
+    r.hi.setAttribute('aria-valuetext', name === 'price' ? `${number(b)} GEL` : `${b} ${m2}`);
+    r.lo.style.zIndex = a > min + (max - min) * 0.9 ? 3 : 2;
+  }
+  function syncTags() { $$('[data-cp-tag]', el.catalog).forEach((t, i) => t.setAttribute('aria-pressed', String(TAGS[i][0] === filter.area[0] && TAGS[i][1] === filter.area[1]))); }
+  $$('[data-cp-tag]', el.catalog).forEach((tag, i) => tag.addEventListener('click', () => {
+    const on = tag.getAttribute('aria-pressed') === 'true';
+    filter.area = on ? bounds.area.slice(0, 2) : TAGS[i].slice();
+    drawRange('area'); syncTags(); renderCards(); track('catalog_tag', { tag: i });
+  }));
+  const year = $('[data-cp-year]', el.catalog);
+  year.addEventListener('change', () => { filter.year = year.checked; renderCards(); track('catalog_year_round', { on: year.checked }); });
+  function renderCards() {
+    const list = data.models.filter((m) => (!m.kitPrice || (m.kitPrice >= filter.price[0] && m.kitPrice <= filter.price[1])) && m.area >= filter.area[0] && m.area <= filter.area[1] && (!filter.year || m.yearRound));
+    $('[data-cp-found]', el.catalog).textContent = fill(plural(list.length, P.found), { n: list.length });
+    $('[data-cp-empty]', el.catalog).hidden = list.length > 0;
+    $('[data-cp-cards]', el.catalog).replaceChildren(...list.map((m) => {
+      const li = document.createElement('li');
+      const current = m.id === model.id;
+      li.innerHTML = `<button type="button" class="cp-card" data-cp-pick="${m.id}"${current ? ' aria-current="true"' : ''}>
+        <img src="${m.thumb}" alt="" width="320" height="214" loading="lazy">
+        <span class="cp-card-body"><b>${m.name}</b><span>${dim.format(m.area)} ${m2} · ${dim.format(m.w)}×${dim.format(m.d)} ${data.units.m}</span>
+        <span class="cp-card-foot"><strong>${m.kitPrice ? `${number(m.kitPrice)} GEL` : T.quoted}</strong><i class="cp-badge${m.yearRound ? ' is-year' : ''}">${m.yearRound ? P.yearRoundBadge : P.seasonBadge}</i></span></span>
+        <span class="cp-card-cta">${current ? P.chosen : P.choose}</span></button>`;
+      return li;
+    }));
+  }
+  el.catalog.addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-cp-pick]');
+    if (pick) {
+      const id = pick.dataset.cpPick;
+      el.catalog.close();
+      if (id !== model.id || filter.year) setModel(id, { preset: filter.year ? { insulation: true } : undefined });
+      track('calculator_model', { from: 'catalog' });
+      openOptions();
     }
-    $$('[data-qc-phase]').forEach((phase) => phase.classList.remove('is-active'));
+  });
+  $('[data-cp-reset]', el.catalog).addEventListener('click', () => {
+    filter.price = bounds.price.slice(0, 2); filter.area = bounds.area.slice(0, 2); filter.year = year.checked = false;
+    drawRange('price'); drawRange('area'); syncTags(); renderCards();
+  });
+  $('[data-cp-empty-quote]', el.catalog).addEventListener('click', () => { el.catalog.close(); openQuote(); });
+  function openCatalog() {
+    if (optionsOpen) closeOptions({ focus: false });
+    drawRange('price'); drawRange('area'); syncTags(); renderCards();
+    el.catalog.showModal(); track('catalog_open');
   }
-  function setTab(tab, focus = false, stop = true) {
-    if (stop && hasCalculated) cancelBuild(false); visibleTab = tab;
-    $$('[data-qc-tab]').forEach((button) => {
-      const active = button.dataset.qcTab === tab;
-      button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1;
-      if (active && focus) button.focus();
+
+  // ---------- quote ----------
+  function openQuote() {
+    if (optionsOpen) done();
+    writeConfiguration();
+    $('[data-cp-quote-img]', el.quote).src = model.thumb;
+    $('[data-cp-quote-model]', el.quote).textContent = model.name;
+    $('[data-cp-quote-meta]', el.quote).textContent = `${dim.format(model.area)} ${m2} · ${dim.format(model.w)}×${dim.format(model.d)} ${data.units.m}`;
+    $('[data-cp-quote-price]', el.quote).textContent = result?.low > 0 ? money([result.low, result.high]) : T.pricesPending;
+    el.quote.showModal(); track('calculator_enquiry');
+    requestAnimationFrame(() => $('#cp-phone').focus());
+  }
+  if (el.form) {
+    el.form.addEventListener('quote:prepare', writeConfiguration);
+    const consent = document.createElement('p'); consent.className = 'qc-consent'; consent.textContent = data.consent || ''; el.form.append(consent);
+  }
+
+  // ---------- dialogs: back button, backdrop click ----------
+  for (const dlg of [el.catalog, el.quote]) {
+    dlg.addEventListener('click', (e) => {
+      if (e.target.closest('[data-cp-close]')) { dlg.close(); return; }
+      if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close(); }
     });
-    $('#qc-photo-panel').hidden = tab !== 'photo'; $('#qc-plan-panel').hidden = tab !== 'plan';
-    $('[data-qc-visual-note]').hidden = true;
-    $('[data-qc-stage-controls]').hidden = tab !== 'photo';
+    dlg.addEventListener('close', () => document.documentElement.classList.toggle('cp-lock', optionsOpen));
+    dlg.addEventListener('toggle', () => { if (dlg.open) document.documentElement.classList.add('cp-lock'); });
   }
-  function show(modelId, trigger, historyMode = 'push') {
-    if (document.querySelector('dialog[open]:not(#house-calculator)')) return;
-    if (!models.has(modelId)) return;
-    if (model) remembered.set(model.id, { ...selection });
-    model = models.get(modelId); selection = normalizeSelection(model, remembered.get(modelId));
-    renderModel(); cancelBuild();
-    if (!dialog.open) {
-      returnFocus = trigger || document.activeElement;
-      $('.qc-options').open = true;
-      $('.qc-scroll').scrollTop = 0;
-      setTab('photo'); dialog.showModal(); document.body.classList.add('qc-open');
-      $('#qc-title').tabIndex = -1; $('#qc-title').focus({ preventScroll: true });
-      if (historyMode === 'push') {
-        const url = new URL(location.href); url.searchParams.set('house', model.id);
-        history.pushState({ ...history.state, houseCalculator: true }, '', url);
-      }
-      track('calculator_open');
-    }
-  }
-  function dismiss() {
-    if (history.state?.houseCalculator) history.back();
-    else {
-      const url = new URL(location.href); url.searchParams.delete('house'); history.replaceState(history.state, '', url);
-      dialog.close();
-    }
-  }
-  document.querySelectorAll('[data-quote-model]').forEach((trigger) => trigger.addEventListener('click', (event) => { event.preventDefault(); show(trigger.dataset.quoteModel, trigger); }));
-  $('[data-qc-close]').addEventListener('click', dismiss);
-  dialog.addEventListener('cancel', (event) => { event.preventDefault(); dismiss(); });
-  dialog.addEventListener('click', (event) => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dismiss(); } });
-  dialog.addEventListener('close', () => { cancelBuild(); document.body.classList.remove('qc-open'); remembered.set(model.id, { ...selection }); returnFocus?.focus?.({ preventScroll: true }); });
-  window.addEventListener('popstate', () => { const id = new URLSearchParams(location.search).get('house'); if (models.has(id)) show(id, null, 'none'); else if (dialog.open) dialog.close(); });
-  modelSelect.addEventListener('change', () => {
-    cancelBuild(); remembered.set(model.id, { ...selection }); model = models.get(modelSelect.value); selection = normalizeSelection(model, remembered.get(model.id)); renderModel();
-    const url = new URL(location.href); url.searchParams.set('house', model.id); history.replaceState(history.state, '', url);
-    $('.qc-options').open = true; $('.qc-scroll').scrollTop = 0;
-    track('calculator_model');
-  });
-  for (const [key, input] of Object.entries(optionInputs)) {
-    input.addEventListener('change', () => { selection[key] = input.checked; renderDraft(); track('calculator_option', { option: key, selected: selection[key] }); });
-  }
-  placeSelect.addEventListener('change', () => { selection.location = placeSelect.value; renderDraft(); track('calculator_delivery', { region: selection.location }); });
-  let scalePress, ignoreScaleChange = false;
-  const stageInput = $('[data-qc-stage]');
-  stageInput.addEventListener('pointerdown', event => { scalePress = { id: event.pointerId, x: event.clientX, moved: false }; });
-  stageInput.addEventListener('pointermove', event => { if (scalePress?.id === event.pointerId && Math.abs(event.clientX - scalePress.x) > 5) scalePress.moved = true; });
-  stageInput.addEventListener('pointerup', event => {
-    if (!scalePress || scalePress.id !== event.pointerId) return;
-    const click = !scalePress.moved; scalePress = null;
-    if (click) {
-      const rect = stageInput.getBoundingClientRect();
-      const progress = constructionPlan.nearest((event.clientX - rect.left - 10) / (rect.width - 20));
-      ignoreScaleChange = true; stageInput.value = progress * 100;
-      cancelBuild(false); player.jump(progress); setTimeout(() => ignoreScaleChange = false, 0);
-    }
-  });
-  stageInput.addEventListener('pointercancel', () => { scalePress = null; });
-  stageInput.addEventListener('input', (event) => {
-    if (scalePress && !scalePress.moved) return;
-    const progress = Number(event.target.value) / 100;
-    cancelBuild(false); player.seek(progress);
-  });
-  $('[data-qc-stage]').addEventListener('change', (event) => {
-    if (ignoreScaleChange) return;
-    const progress = Number(event.target.value) / 100;
-    cancelBuild(false); player.snap(progress);
-  });
-  $('[data-qc-stage]').addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) return;
-    event.preventDefault();
-    const current = Number(event.target.value) / 100;
-    const direction = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(event.key) ? -1 : 1;
-    const intervals = constructionPlan.stages.length - 1;
-    const target = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : Math.max(0, Math.min(1, (Math.round(current * intervals) + direction) / intervals));
-    cancelBuild(false); player.jump(target);
-  });
-  $('[data-qc-home]').addEventListener('click', () => { cancelBuild(); player.home(); track('calculator_site_view'); });
+
+  // ---------- wiring ----------
+  el.modelBar.addEventListener('click', openCatalog);
+  el.openBtn.addEventListener('click', () => (optionsOpen ? done() : openOptions()));
+  $('[data-cp-options-back]').addEventListener('click', done);
+  $('[data-cp-apply]').addEventListener('click', () => (optionsOpen ? done() : apply()));
+  el.scrim.addEventListener('click', done);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && optionsOpen && !document.querySelector('dialog[open]')) { e.preventDefault(); done(); } });
+  drawerMode.addEventListener('change', () => { if (!drawerMode.matches && optionsOpen) closeOptions({ focus: false }); });
+  for (const [key, input] of Object.entries(inputs)) input.addEventListener('change', () => { draft[key] = input.checked; renderDraft(); track('calculator_option', { option: key, selected: input.checked }); });
+  el.location.addEventListener('change', () => { draft.location = el.location.value; renderDraft(); });
+  $('[data-cp-quote-open]').addEventListener('click', openQuote);
+  $('[data-cp-replay]').addEventListener('click', () => { built = true; player.setSelection(applied); player.play(); track('calculator_replay'); });
+  $('[data-qc-home]').addEventListener('click', () => { player.stop(); player.home(); });
   $('[data-qc-cutaway]').addEventListener('click', () => {
-    const restore = $('[data-qc-cutaway]').getAttribute('aria-pressed') === 'true';
-    cancelBuild();
-    if (!restore) {
-      $('[data-qc-cutaway]').setAttribute('aria-pressed', 'true');
-      $('[data-qc-cutaway]').textContent = T.exterior; player.cutaway();
+    const btn = $('[data-qc-cutaway]'), restore = btn.getAttribute('aria-pressed') === 'true';
+    player.stop(); btn.setAttribute('aria-pressed', String(!restore));
+    btn.setAttribute('aria-label', restore ? P.tools.cutaway : P.tools.exterior); btn.title = btn.getAttribute('aria-label');
+    if (!restore) player.cutaway();
+  });
+
+  // Stage scale: a tap jumps to the nearest stage, a drag scrubs.
+  let press = null, ignoreChange = false;
+  el.stageInput.addEventListener('pointerdown', (e) => { press = { id: e.pointerId, x: e.clientX, moved: false }; });
+  el.stageInput.addEventListener('pointermove', (e) => { if (press?.id === e.pointerId && Math.abs(e.clientX - press.x) > 5) press.moved = true; });
+  el.stageInput.addEventListener('pointerup', (e) => {
+    if (!press || press.id !== e.pointerId) return;
+    const click = !press.moved; press = null;
+    if (click) {
+      const r = el.stageInput.getBoundingClientRect();
+      const p = plan.nearest((e.clientX - r.left - 10) / (r.width - 20));
+      ignoreChange = true; el.stageInput.value = p * 100; player.stop(true); player.jump(p); setTimeout(() => { ignoreChange = false; }, 0);
     }
-    track('calculator_cutaway', { open: !restore });
   });
-  $$('[data-qc-tab]').forEach((tab) => tab.addEventListener('click', () => setTab(tab.dataset.qcTab)));
-  $('.qc-tabs').addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault(); setTab(event.key === 'Home' ? 'photo' : event.key === 'End' ? 'plan' : visibleTab === 'photo' ? 'plan' : 'photo', true);
+  el.stageInput.addEventListener('pointercancel', () => { press = null; });
+  el.stageInput.addEventListener('input', (e) => { if (press && !press.moved) return; player.stop(true); player.seek(Number(e.target.value) / 100); });
+  el.stageInput.addEventListener('change', (e) => { if (ignoreChange) return; player.stop(true); player.snap(Number(e.target.value) / 100); });
+  el.stageInput.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) return;
+    e.preventDefault();
+    const n = plan.stages.length - 1, dir = ['ArrowLeft', 'ArrowDown', 'PageDown'].includes(e.key) ? -1 : 1;
+    const target = e.key === 'Home' ? 0 : e.key === 'End' ? 1 : Math.max(0, Math.min(1, (Math.round((Number(e.target.value) / 100) * n) + dir) / n));
+    player.stop(true); player.jump(target);
   });
-  $('[data-qc-replay]').addEventListener('click', () => { if (visibleTab !== 'photo') setTab('photo'); player.toggle(); track('calculator_playback_toggle'); });
-  $('[data-qc-calculate]').addEventListener('click', calculate);
-  $('[data-qc-enquire]').addEventListener('click', () => {
-    if (!resultIsCurrent()) { calculate(); return; }
-    const scroll = $('.qc-scroll').getBoundingClientRect();
-    const phone = $('#qc-phone').getBoundingClientRect();
-    const place = $('#qc-place').getBoundingClientRect();
-    if (form.elements.namedItem('phone').value.trim() || (phone.top >= scroll.top && place.bottom <= scroll.bottom)) {
-      form.requestSubmit();
-      return;
-    }
-    $('#qc-enquiry').scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
-    $('#qc-phone').focus({ preventScroll: true }); track('calculator_enquiry');
-  });
-  form.addEventListener('quote:prepare', writeConfiguration);
-  form.addEventListener('reset', () => queueMicrotask(writeConfiguration));
-  const consent = document.createElement('p'); consent.className = 'qc-consent';
-  consent.textContent = document.querySelector('.consent')?.textContent || '';
-  form.append(consent);
-  renderModel();
-  const initialId = new URLSearchParams(location.search).get('house');
-  if (models.has(initialId)) show(initialId, null, 'none');
+
+  // ---------- start: drawer open on phones and tablets, build straight away on desktop ----------
+  setStages();
+  $('[data-qc-image]').src = model.image; $('[data-qc-image]').alt = model.name;
+  player.configure(model.id, model.assemblyBase, model.backdrop, model, applied);
+  renderModelBar(); renderDraft(); renderResult(true);
+  if (drawerMode.matches) openOptions(); else apply();
+  track('calculator_open');
 }

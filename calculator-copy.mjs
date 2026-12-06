@@ -120,3 +120,46 @@ export const calculatorCopy = {
     pricesPending: 'ფასები ზუსტდება', quoteIntent: 'კომპლექტაციის გათვლა',
   },
 };
+
+// Calculator page: model bar, catalogue, options drawer, quote modal.
+export const calculatorPageCopy = {
+  ru: {
+    nav: 'Калькулятор', title: 'Калькулятор стоимости садового дома с доставкой и сборкой', h1: 'Калькулятор стоимости дома',
+    description: 'Выберите модель, комплектацию и адрес доставки: калькулятор покажет ориентир бюджета и соберёт дом в 3D. Смету пришлём по вашему участку.',
+    change: 'Сменить модель', kitFrom: 'Комплект', catalog: 'Каталог домов', back: 'Назад', close: 'Закрыть',
+    price: 'Цена комплекта', area: 'Площадь', tags: ['до 35 м²', '30–50 м²', '50–80 м²'], tagsLabel: 'Быстрый выбор по площади',
+    yearRound: 'Для круглогодичного проживания', yearRoundBadge: 'Круглый год', seasonBadge: 'Сезонный',
+    found: ['Подходит {n} дом', 'Подходят {n} дома', 'Подходят {n} домов'], empty: 'В этом диапазоне готовых моделей на сайте пока нет. Подберём дом из заводского каталога под ваши параметры.',
+    reset: 'Сбросить фильтры', emptyCta: 'Подобрать дом', chosen: 'Выбран', choose: 'Выбрать',
+    options: 'Комплектация', optionsCount: 'Выбрано опций: {n}', apply: 'Рассчитать стоимость',
+    composition: 'Состав', getQuote: 'Получить смету', quoteTitle: 'Смета на ваш дом', quoteLead: 'Пришлём расчёт по вашему участку и адресу доставки. Выбранная комплектация уже в заявке.',
+    email: 'Эл. почта', note: 'Примечание', noteHint: 'Участок, сроки, вопросы', optional: 'необязательно', send: 'Отправить заявку',
+    tools: { cutaway: 'Снять крышу', exterior: 'Вернуть крышу', home: 'Вид на участке', play: 'Собрать заново' },
+  },
+  en: {
+    nav: 'Calculator', title: 'Garden cabin cost calculator with delivery and assembly', h1: 'Cabin cost calculator',
+    description: 'Choose a model, the specification and a delivery address: the calculator shows an estimated budget and builds the cabin in 3D. We send a quote for your plot.',
+    change: 'Change model', kitFrom: 'Kit', catalog: 'Cabin catalogue', back: 'Back', close: 'Close',
+    price: 'Kit price', area: 'Floor area', tags: ['up to 35 m²', '30–50 m²', '50–80 m²'], tagsLabel: 'Quick area presets',
+    yearRound: 'For year-round living', yearRoundBadge: 'Year-round', seasonBadge: 'Seasonal',
+    found: ['{n} cabin fits', '{n} cabins fit', '{n} cabins fit'], empty: 'No ready models on the site in this range yet. We will pick a cabin from the factory catalogue for your brief.',
+    reset: 'Reset filters', emptyCta: 'Find me a cabin', chosen: 'Selected', choose: 'Choose',
+    options: 'Specification', optionsCount: 'Options selected: {n}', apply: 'Calculate cost',
+    composition: 'What’s included', getQuote: 'Get a quote', quoteTitle: 'A quote for your cabin', quoteLead: 'We will price it for your plot and delivery address. Your chosen specification is already attached.',
+    email: 'Email', note: 'Note', noteHint: 'Plot, timing, questions', optional: 'optional', send: 'Send request',
+    tools: { cutaway: 'Remove roof', exterior: 'Restore roof', home: 'Plot view', play: 'Build again' },
+  },
+  ka: {
+    nav: 'კალკულატორი', title: 'ბაღის სახლის ღირებულების კალკულატორი მიწოდებითა და აწყობით', h1: 'სახლის ღირებულების კალკულატორი',
+    description: 'აირჩიეთ მოდელი, კომპლექტაცია და მიწოდების მისამართი: კალკულატორი აჩვენებს სავარაუდო ბიუჯეტს და 3D-ში ააწყობს სახლს. ხარჯთაღრიცხვას თქვენი ნაკვეთისთვის გამოგიგზავნით.',
+    change: 'მოდელის შეცვლა', kitFrom: 'კომპლექტი', catalog: 'სახლების კატალოგი', back: 'უკან', close: 'დახურვა',
+    price: 'კომპლექტის ფასი', area: 'ფართობი', tags: ['35 მ²-მდე', '30–50 მ²', '50–80 მ²'], tagsLabel: 'ფართობის სწრაფი არჩევა',
+    yearRound: 'მთელი წლის საცხოვრებლად', yearRoundBadge: 'მთელი წელი', seasonBadge: 'სეზონური',
+    found: ['შესაფერისია {n} სახლი', 'შესაფერისია {n} სახლი', 'შესაფერისია {n} სახლი'], empty: 'ამ დიაპაზონში მზა მოდელი საიტზე ჯერ არ არის. ქარხნული კატალოგიდან თქვენს პარამეტრებზე შევარჩევთ.',
+    reset: 'ფილტრების გასუფთავება', emptyCta: 'სახლის შერჩევა', chosen: 'არჩეულია', choose: 'არჩევა',
+    options: 'კომპლექტაცია', optionsCount: 'არჩეული ოფციები: {n}', apply: 'ღირებულების გამოთვლა',
+    composition: 'შემადგენლობა', getQuote: 'ხარჯთაღრიცხვის მიღება', quoteTitle: 'თქვენი სახლის ხარჯთაღრიცხვა', quoteLead: 'გამოვთვლით თქვენი ნაკვეთისა და მიწოდების მისამართის მიხედვით. არჩეული კომპლექტაცია უკვე დართულია.',
+    email: 'ელფოსტა', note: 'შენიშვნა', noteHint: 'ნაკვეთი, ვადები, კითხვები', optional: 'არასავალდებულო', send: 'განაცხადის გაგზავნა',
+    tools: { cutaway: 'სახურავის მოხსნა', exterior: 'სახურავის დაბრუნება', home: 'ხედი ნაკვეთზე', play: 'თავიდან აწყობა' },
+  },
+};

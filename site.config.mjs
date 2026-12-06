@@ -71,3 +71,7 @@ export const calculator = {
     localDelivery: { batumi: [1, 3], tbilisi: [2, 5] },
   },
 };
+
+// Каталог калькулятора. ОЦЕНКА: признак «для круглогодичного проживания» (с утеплением) — подтвердить до запуска.
+// При фильтре «круглый год» калькулятор сразу отмечает опцию утепления.
+export const catalogMeta = { yearRound: { elza: false, diogu: true, naina: true } };
