@@ -376,6 +376,16 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
       callbacks.onFrame?.(1, 'cutaway'); photo.dataset.motion = 'cutaway'; invalidate();
     });
   }
+  // Finished house on the plot, no motion: shown after a model is chosen and before the first calculation.
+  function still() {
+    interrupt(); transitionState = transitionTarget = null; resumePhase = 'ended'; cameraRemaining = 850;
+    playback('loading');
+    return run((object) => {
+      if (!object) { playback('ended'); return fallback.seek(1); }
+      setProgress(1); pose(homeAngle.theta, homeAngle.phi, radius); siteMix(1);
+      photo.dataset.motion = 'complete'; playback('ended'); invalidate();
+    });
+  }
   function home() {
     interrupt(); siteMix(0);
     resumePhase = 'camera'; cameraRemaining = 850; playback('playing');
@@ -445,5 +455,5 @@ export function createAssemblyPlayer(photo, callbacks, cameraProfile = {}) {
   window.addEventListener('pointerup', (event) => { if (!photo.contains(event.target)) gesture = null; }, true);
   reduced.addEventListener('change', () => { if (reduced.matches && isPlaying) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (isPlaying) pause(); } else invalidate(); });
-  return { configure, setSelection, stop, play, seek, snap, jump, cutaway, home, toggle, pause, resume };
+  return { configure, setSelection, stop, play, seek, snap, jump, cutaway, home, toggle, pause, resume, still };
 }

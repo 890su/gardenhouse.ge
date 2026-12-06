@@ -1,6 +1,6 @@
 // Calculator page. Model bar → catalogue; options drawer → recalculate + replay the build; rolling price → quote.
 import { estimate, normalizeSelection } from './quote-engine.mjs';
-import { createAssemblyPlayer } from './assembly-viewer.mjs?v=page1';
+import { createAssemblyPlayer } from './assembly-viewer.mjs?v=page2';
 import { createConstructionPlan } from './construction-plan.mjs';
 import { createStageScale } from './stage-scale.mjs';
 
@@ -37,7 +37,9 @@ if (root && dataNode) {
   let model = models.get(initialId) || data.models[0];
   let draft = normalizeSelection(model, DEFAULTS);
   let applied = { ...draft };
-  let result, built = false, optionsOpen = false;
+  let result, built = false, optionsOpen = false, calcPending = false;
+  // Desktop visitors from the menu (no house in the address) start in the catalogue.
+  let picking = !models.has(initialId) && !drawerMode.matches;
   let plan = createConstructionPlan(applied);
 
   function track(event, extra = {}) {
@@ -108,7 +110,7 @@ if (root && dataNode) {
     },
     onMode(mode) { $('[data-qc-home]').disabled = mode === 'fallback'; $('[data-orbit-canvas]').tabIndex = mode === 'fallback' ? -1 : 0; },
     onStage() {},
-    onComplete() { sayTimer = setTimeout(() => say(''), 1200); },
+    onComplete() { sayTimer = setTimeout(() => say(''), 1200); if (calcPending) promoReady(); },
     onFrame(progress, part) {
       const label = part === 'cutaway' ? T.parts.cutaway : T.stageNames[plan.current(progress)];
       el.stageInput.value = (progress * 100).toFixed(1);
@@ -126,7 +128,17 @@ if (root && dataNode) {
   }
 
   // ---------- model ----------
+  function promoReady() { calcPending = false; document.body.dataset.promoReady = 'true'; }
+  function setPicking(on) {
+    picking = on; root.classList.toggle('is-picking', on);
+    [el.info, el.options].forEach((n) => { n.inert = on; });
+    renderModelBar();
+  }
   function renderModelBar() {
+    if (picking) {
+      $('[data-cp-model-name]').textContent = P.pick; $('[data-cp-model-meta]').textContent = P.pickHint;
+      $('[data-cp-model-price]').textContent = ''; return;
+    }
     $('[data-cp-model-name]').textContent = model.name;
     $('[data-cp-model-meta]').textContent = `${dim.format(model.area)} ${m2} · ${dim.format(model.w)}×${dim.format(model.d)} ${data.units.m}`;
     $('[data-cp-model-price]').textContent = model.kitPrice ? `${number(model.kitPrice)} GEL` : T.quoted;
@@ -139,7 +151,7 @@ if (root && dataNode) {
     applied = { ...draft }; built = false;
     $('[data-qc-image]').src = model.image; $('[data-qc-image]').alt = model.name;
     setStages();
-    player.configure(model.id, model.assemblyBase, model.backdrop, model, applied);
+    player.configure(model.id, model.assemblyBase, model.backdrop, model, applied); player.still();
     renderModelBar(); renderDraft(); renderResult(true);
     const url = new URL(location.href); url.searchParams.set('house', model.id); history.replaceState(history.state, '', url);
   }
@@ -189,6 +201,7 @@ if (root && dataNode) {
     const changed = JSON.stringify(strip(next)) !== JSON.stringify(strip(applied));
     applied = next; draft = { ...next };
     setStages(); renderResult(true);
+    calcPending = true; setTimeout(() => { if (calcPending) promoReady(); }, 15000);
     if (!built) { built = true; player.setSelection(applied); player.play(); }
     else if (changed) player.setSelection(applied, { animate: true });
     track('calculator_calculate', { options: { ...applied } });
@@ -263,7 +276,7 @@ if (root && dataNode) {
     $('[data-cp-empty]', el.catalog).hidden = list.length > 0;
     $('[data-cp-cards]', el.catalog).replaceChildren(...list.map((m) => {
       const li = document.createElement('li');
-      const current = m.id === model.id;
+      const current = !picking && m.id === model.id;
       li.innerHTML = `<button type="button" class="cp-card" data-cp-pick="${m.id}"${current ? ' aria-current="true"' : ''}>
         <img src="${m.thumb}" alt="" width="320" height="214" loading="lazy">
         <span class="cp-card-body"><b>${m.name}</b><span>${dim.format(m.area)} ${m2} · ${dim.format(m.w)}×${dim.format(m.d)} ${data.units.m}</span>
@@ -276,8 +289,9 @@ if (root && dataNode) {
     const pick = e.target.closest('[data-cp-pick]');
     if (pick) {
       const id = pick.dataset.cpPick;
-      el.catalog.close();
-      if (id !== model.id || filter.year) setModel(id, { preset: filter.year ? { insulation: true } : undefined });
+      const wasPicking = picking;
+      el.catalog.close(); if (wasPicking) setPicking(false);
+      if (id !== model.id || filter.year || wasPicking) setModel(id, { preset: filter.year ? { insulation: true } : undefined });
       track('calculator_model', { from: 'catalog' });
       openOptions();
     }
@@ -290,13 +304,21 @@ if (root && dataNode) {
   function openCatalog() {
     if (optionsOpen) closeOptions({ focus: false });
     drawRange('price'); drawRange('area'); syncTags(); renderCards();
-    el.catalog.showModal(); track('catalog_open');
+    const inline = !drawerMode.matches;
+    // Desktop: the catalogue takes the middle column; phones and tablets get a full-screen layer.
+    if (inline && el.catalog.parentElement !== el.stage) el.stage.append(el.catalog);
+    if (!inline && el.catalog.parentElement !== document.body) document.body.append(el.catalog);
+    el.catalog.classList.toggle('is-inline', inline);
+    $('.cp-back', el.catalog).hidden = inline && picking;
+    if (inline) el.catalog.show(); else el.catalog.showModal();
+    track('catalog_open', { inline });
   }
 
   // ---------- quote ----------
   function openQuote() {
     if (optionsOpen) done();
     writeConfiguration();
+    $('.cp-quote-sum', el.quote).hidden = picking;
     $('[data-cp-quote-img]', el.quote).src = model.thumb;
     $('[data-cp-quote-model]', el.quote).textContent = model.name;
     $('[data-cp-quote-meta]', el.quote).textContent = `${dim.format(model.area)} ${m2} · ${dim.format(model.w)}×${dim.format(model.d)} ${data.units.m}`;
@@ -316,7 +338,7 @@ if (root && dataNode) {
       if (e.target === dlg) { const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close(); }
     });
     dlg.addEventListener('close', () => document.documentElement.classList.toggle('cp-lock', optionsOpen));
-    dlg.addEventListener('toggle', () => { if (dlg.open) document.documentElement.classList.add('cp-lock'); });
+    dlg.addEventListener('toggle', () => { if (dlg.open && !dlg.classList.contains('is-inline')) document.documentElement.classList.add('cp-lock'); });
   }
 
   // ---------- wiring ----------
@@ -326,7 +348,10 @@ if (root && dataNode) {
   $('[data-cp-apply]').addEventListener('click', () => (optionsOpen ? done() : apply()));
   el.scrim.addEventListener('click', done);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && optionsOpen && !document.querySelector('dialog[open]')) { e.preventDefault(); done(); } });
-  drawerMode.addEventListener('change', () => { if (!drawerMode.matches && optionsOpen) closeOptions({ focus: false }); });
+  drawerMode.addEventListener('change', () => {
+    if (!drawerMode.matches && optionsOpen) closeOptions({ focus: false });
+    if (el.catalog.open && el.catalog.classList.contains('is-inline') && drawerMode.matches) { el.catalog.close(); if (picking) setPicking(false); }
+  });
   for (const [key, input] of Object.entries(inputs)) input.addEventListener('change', () => { draft[key] = input.checked; renderDraft(); track('calculator_option', { option: key, selected: input.checked }); });
   el.location.addEventListener('change', () => {
     draft.location = el.location.value; renderDraft();
@@ -371,7 +396,8 @@ if (root && dataNode) {
   setStages();
   $('[data-qc-image]').src = model.image; $('[data-qc-image]').alt = model.name;
   player.configure(model.id, model.assemblyBase, model.backdrop, model, applied);
-  renderModelBar(); renderDraft(); renderResult(true);
-  if (drawerMode.matches) openOptions(); else apply();
+  renderDraft(); renderResult(false);
+  if (picking) { setPicking(true); openCatalog(); }
+  else { renderModelBar(); player.still(); if (drawerMode.matches) openOptions(); }
   track('calculator_open');
 }

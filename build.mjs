@@ -125,7 +125,7 @@ function header(c, lang, page) {
   const H = home[lang].nav;
   const base = page === 'garden' ? '' : pageHref(lang, lang, 'garden');
   const nav = [[`${base}#models`, H.models], [`${base}#how`, H.how], [`${base}#kit`, H.kit], [pageHref(lang, lang, 'business'), H.business, page === 'business'], [pageHref(lang, lang, 'property'), H.property, page === 'property'], [pageHref(lang, lang, 'calculator'), calculatorPageCopy[lang].nav, page === 'calculator']];
-  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('') + (!['property', 'calculator'].includes(page) ? `<a class="nav-promo" href="#naina-promo" data-promo-open="menu" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : '');
+  const navLinks = nav.map(([href, label, current]) => `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`).join('') + (true ? `<a class="nav-promo" href="#naina-promo" data-promo-open="menu" aria-haspopup="dialog" aria-controls="naina-promo">${raceCopy[lang].promo}</a>` : '');
   const wa = contactHref('whatsapp');
   return `<header class="top"><div class="wrap top-in">
     <a class="brand" href="${pageHref(lang, lang, 'garden')}">${logomark}<span>${c.brand}</span></a>
@@ -469,14 +469,14 @@ ${canonical ? `<meta property="og:url" content="${canonical}">` : ''}${ogImage ?
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600${lang === 'ka' ? '&family=Noto+Serif+Georgian:wght@600' : ''}&display=swap">
 <link rel="stylesheet" href="${root}styles.css?v=court4">
-${isCalc ? `<link rel="stylesheet" href="${root}calculator.css?v=page5">` : page !== 'property' ? `<link rel="stylesheet" href="${root}naina-race.css?v=promo1">` : ''}
+${isCalc ? `<link rel="stylesheet" href="${root}calculator.css?v=page6">` : ''}<link rel="stylesheet" href="${root}naina-race.css?v=promo1">
 <script>document.documentElement.classList.add("js")</script>
 <script type="module" src="${root}main.js?v=court1"></script>
 ${!['property', 'calculator'].includes(page) ? `<script type="module" src="${root}quiz.js?v=court2"></script>` : ''}
-${page !== 'property' ? `<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script>` : ''}${isCalc ? `<script type="module" src="${root}calculator.js?v=page3"></script>` : page !== 'property' ? `<script type="module" src="${root}naina-race.js?v=banner30"></script>` : ''}
+<script type="importmap">${JSON.stringify({ imports: { three: `${root || './'}vendor/three/three.module.js` } })}</script>${isCalc ? `<script type="module" src="${root}calculator.js?v=page5"></script>` : ''}<script type="module" src="${root}naina-race.js?v=banner31"></script>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>
-<body class="p-${page} l-${lang}">
+<body class="p-${page} l-${lang}"${isCalc ? ' data-promo-after="calc"' : ''}>
 <a class="skip" href="#main">${c.skip}</a>
 ${header(c, lang, page)}
 ${isCalc ? calc.main : `<main id="main">
@@ -484,7 +484,7 @@ ${body}
 </main>
 ${footer(c, lang, page)}`}
 ${isCalc ? calc.dialogs : ''}
-${!['property', 'calculator'].includes(page) ? raceDialog({ lang, root, site }) + promoBanner({ lang, root, site }) + `<dialog class="quiz-dialog" id="quiz-dialog" aria-label="${esc(home[lang].quiz.title)}"></dialog>` : ''}
+${raceDialog({ lang, root, site }) + promoBanner({ lang, root, site })}${!['property', 'calculator'].includes(page) ? `<dialog class="quiz-dialog" id="quiz-dialog" aria-label="${esc(home[lang].quiz.title)}"></dialog>` : ''}
 </body>
 </html>
 `;

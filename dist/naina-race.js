@@ -178,16 +178,18 @@ function initPromo(config) {
     if(Date.now()-Number(storage.get(dismissalKey,true)||0)<7*86400000)return true;
     return false;
   };
-  const blocked=()=>document.hidden||!!document.querySelector('dialog[open]')||!!document.activeElement?.matches('input,select,textarea,[contenteditable=true]');
+  const blocked=()=>document.hidden||!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('cp-lock')||!!document.activeElement?.matches('input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),select,textarea,[contenteditable=true]');
   const delay=Math.max(15000,Number(config.promo.delayMs)||30000);
   const syncBanner=()=>{
-    const show=elapsed>=delay&&!suppressed()&&!blocked();
+    // Calculator page: the teaser waits for the first finished calculation instead of the timer.
+    const ready=document.body.dataset.promoAfter?document.body.dataset.promoReady==='true':elapsed>=delay;
+    const show=ready&&!suppressed()&&!blocked();
     if(banner.hidden===show)banner.hidden=!show;
     if(show&&!viewRecorded){viewRecorded=true;storage.set(viewKey,'1');track('promo_banner_view',{source:'timer',page:document.body.dataset.page||'index',campaign});}
   };
   setInterval(()=>{accrueForeground();syncBanner();},1000);
   document.querySelector('[data-promo-dismiss]').addEventListener('click',()=>{dismissedThisLoad=true;storage.set(dismissalKey,Date.now(),true);syncBanner();track('promo_banner_close',{page:'naina-race',campaign});});
-  new MutationObserver(syncBanner).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+  new MutationObserver(syncBanner).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open','data-promo-ready']});
   document.addEventListener('focusin',syncBanner);
   document.addEventListener('focusout',()=>setTimeout(syncBanner,0));
   document.addEventListener('ghge:lead-sent',()=>{leadSentThisLoad=true;syncBanner();});
